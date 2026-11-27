@@ -1,0 +1,31 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:healthdekho;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+  sql:
+    init:
+      mode: never
+  ai:
+    model:
+      chat: none
+    openai:
+      api-key: test-openai-key
+    azure:
+      openai:
+        api-key: test-azure-openai-key
+        endpoint: http://localhost
+
+app:
+  jwt:
+    secret: test-only-jwt-secret-change-is-not-needed-123456
+  seed:
+    demo-data: false
+    sample-policies: false

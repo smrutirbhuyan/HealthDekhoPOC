@@ -1,0 +1,42 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  profiles:
+    default: prod
+    active: ${ACTIVE_PROFILES:prod}
+  config:
+    import: optional:file:.env[.properties],optional:file:../.env[.properties]
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  sql:
+    init:
+      mode: always
+  ai:
+    model:
+      chat: none
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+  jwt:
+    secret: ${JWT_SECRET}
+  operator:
+    email: ${OPERATOR_EMAIL:}
+    password: ${OPERATOR_PASSWORD:}
+  seed:
+    demo-data: ${SEED_DEMO_DATA:false}
+    password: ${DEMO_PASSWORD:}
+    sample-policies: ${SEED_SAMPLE_POLICIES:false}
+  ai:
+    model-version: ${AI_MODEL_VERSION:configured}
+
+logging:
+  level:
+    org.springframework.security: INFO

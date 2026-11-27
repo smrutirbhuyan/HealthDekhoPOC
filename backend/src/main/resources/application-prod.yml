@@ -1,0 +1,58 @@
+spring:
+  config:
+    import: aws-secretsmanager:${SECRET_NAME}
+  cloud:
+    aws:
+      region:
+        static: ${AWS_REGION}
+  ai:
+    model:
+      chat: ${AI_PROVIDER:bedrock-converse}
+    openai:
+      api-key: ${OPENAI_API_KEY:not-configured}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+      chat:
+        options:
+          model: ${OPENAI_MODEL:gpt-4o-mini}
+    azure:
+      openai:
+        api-key: ${AZURE_OPENAI_API_KEY:not-configured}
+        endpoint: ${AZURE_OPENAI_ENDPOINT:http://localhost}
+        chat:
+          options:
+            deployment-name: ${AZURE_OPENAI_DEPLOYMENT:}
+    bedrock:
+      aws:
+        region: ${AWS_REGION:ap-south-1}
+      converse:
+        chat:
+          options:
+            model: ${BEDROCK_CONVERSE_MODEL:amazon.nova-micro-v1:0}
+            max-tokens: 1024
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    hikari:
+      maximum-pool-size: 2
+      minimum-idle: 1
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  sql:
+    init:
+      mode: never
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+  jwt:
+    secret: ${JWT_SECRET}
+  seed:
+    demo-data: true
+    password: ${DEMO_PASSWORD}
+    sample-policies: true
+
+logging:
+  level:
+    org.springframework.security: WARN
