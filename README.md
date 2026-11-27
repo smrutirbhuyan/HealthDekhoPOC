@@ -10,7 +10,7 @@ For sign-in instructions and customer/operator workflows, see the [User Guide](U
 
 ## Local Setup
 
-Install Java 21, Maven, Node.js/npm, and PostgreSQL. In the `dev` profile, Spring runs the supplied [`schema.sql`](backend/src/main/resources/schema.sql) and [`data.sql`](backend/src/main/resources/data.sql) against the database specified by `DATABASE_URL` (defaults to `healthdekho`) before Hibernate validates the mappings. The schema uses repeat-safe `CREATE TABLE IF NOT EXISTS` statements, while seed inserts are conflict-safe. These scripts do not migrate or replace existing tables; use a fresh local database if your current tables use a different schema. Production and test profiles do not run these SQL resources; tests use an isolated H2 schema.
+Install Java 21, Maven, Node.js/npm, and PostgreSQL. In the `dev` profile, Spring runs the supplied [`schema.sql`](backend/src/main/resources/schema.sql) and [`data.sql`](backend/src/main/resources/data.sql) against the database specified by `DATABASE_URL` before Hibernate validates the mappings. The `.env.example` targets the local `healthdekhoaws` database; if `DATABASE_URL` is unset, the application defaults to `healthdekho`. The schema uses repeat-safe `CREATE TABLE IF NOT EXISTS` statements, while seed inserts are conflict-safe. These scripts do not migrate or replace existing tables; use a fresh local database if your current tables use a different schema. Production and test profiles do not run these SQL resources; tests use an isolated H2 schema.
 
 For local development, copy `.env.example` to `.env`, set `ACTIVE_PROFILES=dev`, and configure database credentials, `CUSTOMER_PASSWORD`, `OPERATOR_EMAIL`, and `INSURANCE_ADMIN_PASSWORD`. The `dev` profile imports `.env` from the repository root (or its parent when launched from `backend`) and creates and seeds the local database tables from the supplied SQL. Sample customer rows sign in with their email and the shared `CUSTOMER_PASSWORD`; customer signup is disabled because authentication uses the seeded customer rows. Set `AI_PROVIDER` and the matching provider settings in `.env`; the example selects Bedrock. If your shell already sets `SPRING_PROFILES_ACTIVE=prod`, override it to `dev` while developing so the production Secrets Manager configuration is not loaded. Start the backend from the repository root:
 
@@ -18,7 +18,7 @@ For local development, copy `.env.example` to `.env`, set `ACTIVE_PROFILES=dev`,
 mvn -f backend/pom.xml spring-boot:run
 ```
 
-When `AI_PROVIDER=bedrock-converse`, the AWS CLI profile must already be configured locally; use `default` above or select your existing profile. Verify it with `aws sts get-caller-identity --profile default`. Its identity needs permission to invoke the selected Bedrock model. Do not put AWS credentials in `.env` or commit them. For `openai` or `azure-openai`, replace the matching placeholder key and model/deployment values instead.
+When `AI_PROVIDER=bedrock-converse`, the AWS CLI profile must already be configured locally; use `default` above or select your existing profile. Verify it with `aws sts get-caller-identity --profile default`. Its identity needs permission to invoke the selected Bedrock model. Do not put AWS credentials in `.env` or commit them. If switching to `openai` or `azure-openai`, add the matching API key and model/deployment settings described in the AI Provider section.
 
 In a second terminal, start the React development server:
 
@@ -40,9 +40,9 @@ Recommendations use Spring AI's provider-neutral `ChatClient`. Set `AI_PROVIDER`
 - `azure-openai`: set `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_ENDPOINT`, and `AZURE_OPENAI_DEPLOYMENT`.
 - `none`: disables chat-model calls; recommendation requests with eligible products return an unavailable error.
 
-The root `.env.example` contains placeholder examples for each provider. Replace the selected provider's placeholder values locally, and store real deployment credentials in a managed secret store.
+The root `.env.example` contains the local Bedrock configuration. If switching providers, add only that provider's required settings locally, and store real deployment credentials in a managed secret store.
 
-For deployment, set `SPRING_PROFILES_ACTIVE=prod` in the hosting environment. The `prod` profile requires `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `CORS_ALLOWED_ORIGINS`, `AWS_REGION`, `BEDROCK_CONVERSE_MODEL`, `SECRET_NAME`, `CUSTOMER_PASSWORD`, and operator credentials. Production SQL initialization remains disabled; provision the database schema and seed data separately before startup. Do not use a shared customer password for a public production application; replace this prototype authentication with per-customer credentials or an identity provider before launch.
+For deployment, set `SPRING_PROFILES_ACTIVE=prod` in the hosting environment. The `prod` profile accepts database secret properties named `DATABASE_URL`, `DATABASE_USERNAME`, and `DATABASE_PASSWORD` (or `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`), plus `CORS_ALLOWED_ORIGINS`, `AWS_REGION`, `BEDROCK_CONVERSE_MODEL`, `SECRET_NAME`, `CUSTOMER_PASSWORD`, and operator credentials. Use a reachable RDS endpoint in `DATABASE_URL`; `localhost` refers to the application host, not your development computer. Production SQL initialization remains disabled; provision the database schema and seed data separately before startup. Do not use a shared customer password for a public production application; replace this prototype authentication with per-customer credentials or an identity provider before launch.
 
 ## Manual AWS Hosting
 

@@ -2,10 +2,6 @@
 .bmad-loop/cache/
 .bmad-loop/policy.toml
 _bmad/render/
-.env
-.env.*
-!.env.example
-/prod.env
 **/target/
 frontend/node_modules/
 frontend/dist/

@@ -35,6 +35,9 @@ class DatabaseInitializationResourcesTest {
         assertTrue(development.contains("schema-locations: classpath:schema.sql"));
         assertTrue(development.contains("data-locations: classpath:data.sql"));
         assertTrue(production.contains("mode: never"));
+        assertTrue(production.contains("url: ${DATABASE_URL:${SPRING_DATASOURCE_URL}}"));
+        assertTrue(production.contains("username: ${DATABASE_USERNAME:${SPRING_DATASOURCE_USERNAME}}"));
+        assertTrue(production.contains("password: ${DATABASE_PASSWORD:${SPRING_DATASOURCE_PASSWORD}}"));
         assertTrue(test.contains("mode: never"));
         assertTrue(schemaSql.contains("CREATE TABLE IF NOT EXISTS customers"));
         assertTrue(schemaSql.contains("CREATE TABLE IF NOT EXISTS insurance_claims"));

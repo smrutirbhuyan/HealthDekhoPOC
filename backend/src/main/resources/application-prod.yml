@@ -30,9 +30,9 @@ spring:
             model: ${BEDROCK_CONVERSE_MODEL:amazon.nova-micro-v1:0}
             max-tokens: 1024
   datasource:
-    url: ${SPRING_DATASOURCE_URL}
-    username: ${SPRING_DATASOURCE_USERNAME}
-    password: ${SPRING_DATASOURCE_PASSWORD}
+    url: ${DATABASE_URL:${SPRING_DATASOURCE_URL}}
+    username: ${DATABASE_USERNAME:${SPRING_DATASOURCE_USERNAME}}
+    password: ${DATABASE_PASSWORD:${SPRING_DATASOURCE_PASSWORD}}
     hikari:
       maximum-pool-size: 2
       minimum-idle: 1

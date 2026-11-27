@@ -37,7 +37,7 @@ All use the `CUSTOMER_PASSWORD` value from `.env`. Customer sign-up is not avail
 
 ### Operator account
 
-Use the operator email and password configured in `.env` (`OPERATOR_EMAIL` and `OPERATOR_PASSWORD`). Operators can search policies and review all claims. Customers see their own dashboard, recommendations, payments, claims, and policies only.
+Use the operator email and password configured in `.env` (`OPERATOR_EMAIL` and `INSURANCE_ADMIN_PASSWORD`). Operators can search policies and review all claims. Customers see their own dashboard, recommendations, payments, claims, and policies only.
 
 The login session expires after one hour. Sign in again if the app asks you to.
 

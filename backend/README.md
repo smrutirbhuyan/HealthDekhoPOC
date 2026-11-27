@@ -40,7 +40,7 @@ Set production environment properties in Elastic Beanstalk:
 | `CORS_ALLOWED_ORIGINS` | Exact HTTPS origin of the deployed frontend |
 | `JWT_SECRET` | A unique secret of at least 32 bytes |
 
-Store the database connection values in the secret as JSON properties named `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD`. The production profile imports that secret and uses those values to configure the datasource; do not set the three datasource values separately in Elastic Beanstalk. Grant the instance profile permission to read the secret.
+Store the database connection values in the secret as JSON properties named `DATABASE_URL`, `DATABASE_USERNAME`, and `DATABASE_PASSWORD` (the production profile also accepts the `SPRING_DATASOURCE_*` names). The production profile imports that secret and uses those values to configure the datasource; do not set the datasource values separately in Elastic Beanstalk. For an AWS deployment, `DATABASE_URL` must point to a reachable RDS endpoint, not `localhost`. Grant the instance profile permission to read the secret.
 
 Generate a random JWT secret locally, then store it directly in AWS Secrets Manager for secure injection:
 
