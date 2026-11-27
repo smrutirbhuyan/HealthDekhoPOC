@@ -6,9 +6,11 @@ Claim decisions use deterministic policy-validity, premium-compliance, and docum
 
 See the [HealthDekho capstone assessment](HealthDekho_Capstone_Assessment_Reconstructed.md) for the full functional requirements, architecture expectations, database design, and illustrative sample data.
 
+For sign-in instructions and customer/operator workflows, see the [User Guide](USER_GUIDE.md).
+
 ## Local Setup
 
-Install Java 21, Maven, Node.js/npm, and PostgreSQL. In the `dev` profile, Spring runs the supplied [`schema.sql`](backend/src/main/resources/schema.sql) and [`data.sql`](backend/src/main/resources/data.sql) against the `healthdekho` database before Hibernate validates the mappings. The schema uses repeat-safe `CREATE TABLE IF NOT EXISTS` statements, while seed inserts are conflict-safe. These scripts do not migrate or replace existing tables; use a fresh local database if your current tables use a different schema. Production and test profiles do not run these SQL resources; tests use an isolated H2 schema.
+Install Java 21, Maven, Node.js/npm, and PostgreSQL. In the `dev` profile, Spring runs the supplied [`schema.sql`](backend/src/main/resources/schema.sql) and [`data.sql`](backend/src/main/resources/data.sql) against the database specified by `DATABASE_URL` (defaults to `healthdekho`) before Hibernate validates the mappings. The schema uses repeat-safe `CREATE TABLE IF NOT EXISTS` statements, while seed inserts are conflict-safe. These scripts do not migrate or replace existing tables; use a fresh local database if your current tables use a different schema. Production and test profiles do not run these SQL resources; tests use an isolated H2 schema.
 
 For local development, copy `.env.example` to `.env`, set `ACTIVE_PROFILES=dev`, and configure database credentials, `CUSTOMER_PASSWORD`, `OPERATOR_EMAIL`, and `INSURANCE_ADMIN_PASSWORD`. The `dev` profile imports `.env` from the repository root (or its parent when launched from `backend`) and creates and seeds the local database tables from the supplied SQL. Sample customer rows sign in with their email and the shared `CUSTOMER_PASSWORD`; customer signup is disabled because authentication uses the seeded customer rows. Set `AI_PROVIDER` and the matching provider settings in `.env`; the example selects Bedrock. If your shell already sets `SPRING_PROFILES_ACTIVE=prod`, override it to `dev` while developing so the production Secrets Manager configuration is not loaded. Start the backend from the repository root:
 
