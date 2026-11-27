@@ -864,3 +864,65 @@ td strong { font-size: 12px; }
   .app-shell.sidebar-closed .primary-nav,
   .app-shell.sidebar-closed .sidebar-bottom { display: none; }
 }
+
+.skip-link {
+  position: fixed;
+  z-index: 20;
+  top: 12px;
+  left: 12px;
+  padding: 11px 15px;
+  transform: translateY(-160%);
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(10, 30, 22, .18);
+  color: var(--forest-deep);
+  font-size: 13px;
+  font-weight: 700;
+  transition: transform .16s ease;
+}
+.skip-link:focus { transform: translateY(0); }
+.main-area:focus { outline: none; }
+.app-shell { background: linear-gradient(135deg, #f7faf7 0%, var(--canvas) 58%, #f1f6f1 100%); }
+.sidebar { box-shadow: 8px 0 28px rgba(16, 56, 46, .06); }
+.nav-item:focus-visible { outline-color: var(--lime); outline-offset: 1px; }
+.nav-item.nav-active .nav-dot { background: #f2b77f; }
+.topbar { box-shadow: 0 4px 16px rgba(18, 57, 47, .035); }
+.breadcrumb strong { letter-spacing: -.1px; }
+.page-content { padding-bottom: 48px; }
+.section-heading { align-items: center; }
+.section-heading h2 { font-size: 20px; letter-spacing: -.45px; }
+.metric {
+  position: relative;
+  overflow: hidden;
+  border-color: #e4ece5;
+  background: linear-gradient(145deg, #fff, #fbfdfb);
+}
+.metric::after {
+  position: absolute;
+  right: -24px;
+  bottom: -34px;
+  width: 100px;
+  height: 100px;
+  border: 1px solid rgba(23, 76, 62, .055);
+  border-radius: 50%;
+  box-shadow: 0 0 0 14px rgba(23, 76, 62, .025);
+  content: '';
+  pointer-events: none;
+}
+.metric > div:last-child { position: relative; z-index: 1; }
+.metric p { font-size: 12px; }
+.metric span { font-size: 11px; }
+.product-card-footer .button { min-width: 112px; }
+.table-wrap:focus-within { border-color: #cbd9ce; }
+.app-footer { color: #78867d; }
+
+@media (max-width: 760px) {
+  .page-content { padding-bottom: 34px; }
+  .section-heading h2 { font-size: 18px; }
+  .dashboard-hero { border-radius: 16px; }
+  .metric { min-height: 84px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skip-link { transition: none; }
+}

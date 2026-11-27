@@ -152,12 +152,13 @@ export default function App() {
 
   return (
     <div className={`app-shell ${sidebarOpen ? "" : "sidebar-closed"}`}>
+      <a className="skip-link" href="#workspace-main">Skip to main content</a>
       <aside className="sidebar" id="workspace-sidebar">
         <div className="brand-lockup"><span className="brand-mark"><HeartPulse size={21} /></span><span>HealthDekho</span></div>
         <div className="workspace-label">INSURANCE DESK</div>
         <nav className="primary-nav" aria-label="Primary navigation">
           {navItems.map(({ id, label, icon: Icon }) => (
-            <button key={id} type="button" className={`nav-item ${tab === id ? 'nav-active' : ''}`} title={label} onClick={() => { setTab(id); setPageError(''); }}>
+            <button key={id} type="button" className={`nav-item ${tab === id ? 'nav-active' : ''}`} aria-current={tab === id ? 'page' : undefined} title={label} onClick={() => { setTab(id); setPageError(''); }}>
               <Icon size={18} /><span>{label}</span>
               {id === 'payments' && policies.some((policy) => Number(policy.remainingPremium) > 0) && <span className="nav-dot" />}
             </button>
@@ -173,7 +174,7 @@ export default function App() {
         </div>
       </aside>
 
-      <main className="main-area">
+      <main className="main-area" id="workspace-main" tabIndex="-1">
         <header className="topbar">
           <div className="topbar-left">
             <button type="button" className={`icon-button sidebar-toggle ${sidebarOpen ? 'sidebar-toggle-open' : ''}`} aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'} aria-expanded={sidebarOpen} aria-controls="workspace-sidebar" onClick={() => setSidebarOpen((open) => !open)}>

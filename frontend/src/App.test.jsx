@@ -168,6 +168,8 @@ describe('customer signup', () => {
     const { container } = render(<App />);
 
     await screen.findByRole('heading', { name: 'Good to see you, Amaya.' });
+    expect(screen.getByRole('link', { name: 'Skip to main content' }).getAttribute('href')).toBe('#workspace-main');
+    expect(screen.getByRole('button', { name: 'My dashboard' }).getAttribute('aria-current')).toBe('page');
     const closeButton = screen.getByRole('button', { name: 'Close sidebar' });
     expect(closeButton.getAttribute('aria-expanded')).toBe('true');
     expect(container.querySelector('.sidebar-toggle').classList.contains('sidebar-toggle-open')).toBe(true);
@@ -183,6 +185,7 @@ describe('customer signup', () => {
     expect(screen.getByRole('button', { name: 'Close sidebar' }).getAttribute('aria-expanded')).toBe('true');
     await user.click(screen.getByRole('button', { name: 'Recommendations' }));
     expect(await screen.findByRole('heading', { name: 'Find cover that fits.' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Recommendations' }).getAttribute('aria-current')).toBe('page');
   });
 
   it('uses automatic dashboard scrolling for reduced motion', async () => {
