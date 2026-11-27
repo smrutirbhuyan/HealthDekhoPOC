@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  CircleAlert, CreditCard, HeartPulse, LayoutDashboard, LogOut, Search, ShieldCheck, Sparkles, X,
+  CircleAlert, CreditCard, FileCheck2, HeartPulse, LayoutDashboard, LogOut, Search, ShieldCheck, Sparkles, X,
 } from 'lucide-react';
 import { clearAuthToken, errorMessage, request, saveAuthToken } from './api.js';
 import Login from './features/auth/Login.jsx';
@@ -9,11 +9,13 @@ import Payments from './features/payments/Payments.jsx';
 import PolicySearch from './features/search/PolicySearch.jsx';
 import Recommendations from './features/recommendations/Recommendations.jsx';
 import RegistrationDialog from './features/policies/RegistrationDialog.jsx';
+import Claims from './features/claims/Claims.jsx';
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'My dashboard', icon: LayoutDashboard, customerOnly: true },
   { id: 'recommend', label: 'Recommendations', icon: Sparkles, customerOnly: true },
   { id: 'payments', label: 'Premium payments', icon: CreditCard },
+  { id: 'claims', label: 'Insurance claims', icon: FileCheck2 },
   { id: 'search', label: 'Policy search', icon: Search },
 ];
 
@@ -59,18 +61,6 @@ export default function App() {
     setAuthBusy(true);
     setAuthError('');
     try {
-      const currentProfile = await request('/api/auth/login', null, { method: 'POST', data: auth });
-      saveAuthToken(currentProfile.token);
-      await completeAuthentication(currentProfile);
-    } catch (error_) { setAuthError(errorMessage(error_)); }
-    finally { setAuthBusy(false); }
-  }
-
-  async function signUp(auth, registration) {
-    setAuthBusy(true);
-    setAuthError('');
-    try {
-      await request('/api/auth/signup', null, { method: 'POST', data: registration });
       const currentProfile = await request('/api/auth/login', null, { method: 'POST', data: auth });
       saveAuthToken(currentProfile.token);
       await completeAuthentication(currentProfile);
@@ -144,7 +134,7 @@ export default function App() {
   }
 
   if (!profile) {
-    return <Login onLogin={signIn} onSignup={signUp} onModeChange={() => setAuthError('')} busy={authBusy} error={authError} />;
+    return <Login onLogin={signIn} busy={authBusy} error={authError} />;
   }
 
   const activeNav = navItems.find((item) => item.id === tab);
@@ -188,6 +178,7 @@ export default function App() {
         {tab === 'overview' && <Overview policies={policies} products={products} profile={profile} onRegister={setDialogProduct} onPay={openPayments} onExplore={() => document.querySelector('.product-section')?.scrollIntoView({ behavior: typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })} />}
         {tab === 'recommend' && <Recommendations credentials={null} profile={profile} onRegister={setDialogProduct} />}
         {tab === 'payments' && <Payments credentials={null} policies={policies} initialPolicy={paymentPolicy} onPolicyRefresh={updatePolicy} />}
+        {tab === 'claims' && <Claims profile={profile} policies={policies} />}
         {tab === 'search' && <PolicySearch credentials={null} onPay={openPayments} />}
         <footer className="app-footer"><span><ActiveIcon size={14} />{activeNav?.label || 'Insurance desk'}</span><span>Need help? Contact your insurance administrator.</span></footer>
       </main>

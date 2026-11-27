@@ -20,7 +20,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "premium_installment", uniqueConstraints = {
+@Table(name = "premium_installments", uniqueConstraints = {
     @UniqueConstraint(name = "uk_installment_policy_number", columnNames = {"policy_id", "installment_number"})
 })
 @Getter
@@ -46,10 +46,13 @@ public class PremiumInstallment {
     @Column(name = "grace_period_end_date", nullable = false)
     private LocalDate gracePeriodEndDate;
 
-    @Column(name = "scheduled_amount", nullable = false, precision = 19, scale = 2)
+    @Column(name = "premium_amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal scheduledAmount;
 
-    @Column(name = "paid_amount", nullable = false, precision = 19, scale = 2)
+    @Column(name = "penalty_amount", precision = 15, scale = 2)
+    private BigDecimal penaltyAmount = BigDecimal.ZERO;
+
+    @Column(name = "amount_paid", precision = 15, scale = 2)
     private BigDecimal paidAmount = BigDecimal.ZERO;
 
     @Enumerated(EnumType.STRING)

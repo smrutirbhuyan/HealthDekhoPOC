@@ -1,16 +1,16 @@
 # HealthDekho Insurance Management
 
-Full-stack insurance management application built with Java 21, Spring Boot 3.5.7, Spring Data JPA, PostgreSQL, Spring AI, and React. The current assessment scope includes customer and operator access, product discovery, policy recommendations, registration, premium payments, and policy search. Claim assessment is a future enhancement and is not included.
+Full-stack insurance management application built with Java 21, Spring Boot 3.5.7, Spring Data JPA, PostgreSQL, Spring AI, and React. It supports customer and operator access, product discovery, AI policy recommendations, policy registration, premium payments, policy search, and claim review.
+
+Claim decisions use deterministic policy-validity, premium-compliance, and document-verification checks; claim details are not sent to the configured AI provider.
 
 See the [HealthDekho capstone assessment](HealthDekho_Capstone_Assessment_Reconstructed.md) for the full functional requirements, architecture expectations, database design, and illustrative sample data.
 
 ## Local Setup
 
-Install Java 21, Maven, Node.js/npm, and PostgreSQL 17. Start PostgreSQL as a local service and create the `healthdekho` database. Local datasource defaults are user `postgres` and password `postgres`; override them in the root `.env` if your PostgreSQL password differs. Spring Boot imports this file automatically. On PostgreSQL startup, Spring SQL initialization runs the repeat-safe `backend/src/main/resources/schema.sql` and conflict-safe `backend/src/main/resources/data.sql` scripts before Hibernate validates the schema. Test profiles disable SQL initialization and let Hibernate manage the H2 test schema.
+Install Java 21, Maven, Node.js/npm, and PostgreSQL. In the `dev` profile, Spring runs the supplied [`schema.sql`](backend/src/main/resources/schema.sql) and [`data.sql`](backend/src/main/resources/data.sql) against the `healthdekho` database before Hibernate validates the mappings. The schema uses repeat-safe `CREATE TABLE IF NOT EXISTS` statements, while seed inserts are conflict-safe. These scripts do not migrate or replace existing tables; use a fresh local database if your current tables use a different schema. Production and test profiles do not run these SQL resources; tests use an isolated H2 schema.
 
-`CREATE TABLE IF NOT EXISTS` does not change an existing table. When adding a column to a deployed schema, add a repeat-safe statement such as `ALTER TABLE customer ADD COLUMN IF NOT EXISTS middle_name VARCHAR(80)` to `schema.sql`; keep existing rows intact. Hibernate validation will fail startup if the database still does not match the entity mappings.
-
-For a fresh checkout, copy `.env.example` to `.env`, set `ACTIVE_PROFILES=dev`, and then set your local database and demo passwords. The backend defaults to the `dev` profile, which uses local PostgreSQL defaults and enables demo seeding. Set `AI_PROVIDER` and the matching provider settings in `.env`; the example defaults to Bedrock. Start the backend from the repository root:
+For local development, copy `.env.example` to `.env`, set `ACTIVE_PROFILES=dev`, and configure database credentials, `CUSTOMER_PASSWORD`, `OPERATOR_EMAIL`, and `INSURANCE_ADMIN_PASSWORD`. The `dev` profile imports `.env` from the repository root (or its parent when launched from `backend`) and creates and seeds the local database tables from the supplied SQL. Sample customer rows sign in with their email and the shared `CUSTOMER_PASSWORD`; customer signup is disabled because authentication uses the seeded customer rows. Set `AI_PROVIDER` and the matching provider settings in `.env`; the example selects Bedrock. If your shell already sets `SPRING_PROFILES_ACTIVE=prod`, override it to `dev` while developing so the production Secrets Manager configuration is not loaded. Start the backend from the repository root:
 
 ```powershell
 mvn -f backend/pom.xml spring-boot:run
@@ -25,9 +25,9 @@ npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-Open `http://localhost:5173`. Vite proxies `/api` requests to the backend at `http://localhost:8080`. Sample customer emails are `aarav.sharma@example.com`, `meera.iyer@example.com`, and `rohan.verma@example.com`; use the local `DEMO_PASSWORD`.
+Open `http://localhost:5173`. Vite proxies `/api` requests to the backend at `http://localhost:8080`. The supplied sample customers include `rahul@gmail.com`, `priya@gmail.com`, `amit@gmail.com`, `neha@gmail.com`, and `vikas@gmail.com`; use the local `CUSTOMER_PASSWORD`.
 
-Sample customer emails are `aarav.sharma@example.com`, `meera.iyer@example.com`, and `rohan.verma@example.com`. Their password is the local `DEMO_PASSWORD`. The operator email and password are the local values configured in `.env`.
+The operator email and password are the local values configured in `.env`.
 
 ## AI Provider
 
@@ -40,7 +40,7 @@ Recommendations use Spring AI's provider-neutral `ChatClient`. Set `AI_PROVIDER`
 
 The root `.env.example` contains placeholder examples for each provider. Replace the selected provider's placeholder values locally, and store real deployment credentials in a managed secret store.
 
-For deployment, set `SPRING_PROFILES_ACTIVE=prod` in the hosting environment. The `prod` profile requires `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `CORS_ALLOWED_ORIGINS`, `AWS_REGION`, and `BEDROCK_CONVERSE_MODEL`. Production SQL initialization creates or safely updates the schema without dropping tables; redeployments keep existing customer, policy, payment, and recommendation data in the same database. Keep the RDS database and credentials unchanged between deployments, and back up the database before schema changes.
+For deployment, set `SPRING_PROFILES_ACTIVE=prod` in the hosting environment. The `prod` profile requires `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `CORS_ALLOWED_ORIGINS`, `AWS_REGION`, `BEDROCK_CONVERSE_MODEL`, `SECRET_NAME`, `CUSTOMER_PASSWORD`, and operator credentials. Production SQL initialization remains disabled; provision the database schema and seed data separately before startup. Do not use a shared customer password for a public production application; replace this prototype authentication with per-customer credentials or an identity provider before launch.
 
 ## Manual AWS Hosting
 
@@ -60,4 +60,4 @@ Run backend tests with `mvn -f backend/pom.xml test`; build the frontend with `n
 
 ## Security Notes
 
-The API supports HTTP Basic for direct API clients and signed HS256 JWTs for the React app. Browser login/signup returns a JWT that the frontend stores in `localStorage` and sends as a Bearer token; refreshing restores the profile through `/api/auth/me`. Tokens expire after one hour. Signing out removes the token from this browser, but a copied token remains valid until it expires. Role changes are reflected after the token expires or the user signs in again. Never store passwords in browser storage. Because localStorage is accessible to JavaScript, an XSS vulnerability could expose the token; keep dependencies updated, avoid unsafe HTML rendering, use HTTPS, and configure a restrictive Content-Security-Policy for the deployed frontend. The development profile has a local-only signing key. Production must provide a strong, private `JWT_SECRET` of at least 32 bytes and must never reuse the development key. CORS remains restricted to the explicit `CORS_ALLOWED_ORIGINS` list. Do not expose demo accounts or local sample passwords in production.
+The API supports HTTP Basic for direct API clients and signed HS256 JWTs for the React app. Browser login returns a JWT that the frontend stores in `localStorage` and sends as a Bearer token; refreshing restores the profile through `/api/auth/me`. Tokens expire after one hour. All customer accounts share the environment-configured password in this schema-compatible prototype; this is not suitable for a public production service. Signing out removes the token from this browser, but a copied token remains valid until it expires. Never store passwords in browser storage. Because localStorage is accessible to JavaScript, an XSS vulnerability could expose the token; keep dependencies updated, avoid unsafe HTML rendering, use HTTPS, and configure a restrictive Content-Security-Policy for the deployed frontend. The development profile has a local-only signing key. Production must provide a strong, private `JWT_SECRET` of at least 32 bytes and must never reuse the development key. CORS remains restricted to the explicit `CORS_ALLOWED_ORIGINS` list.

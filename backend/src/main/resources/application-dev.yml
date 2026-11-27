@@ -1,4 +1,14 @@
 spring:
+  config:
+    import:
+      - optional:file:../.env[.properties]
+      - optional:file:.env[.properties]
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql
+      data-locations: classpath:data.sql
+      continue-on-error: false
   ai:
     model:
       chat: ${AI_PROVIDER:bedrock-converse}
@@ -33,7 +43,3 @@ app:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-change-before-deploy-123456}
-  seed:
-    demo-data: ${SEED_DEMO_DATA:true}
-    password: ${DEMO_PASSWORD:ChangeMe123!}
-    sample-policies: ${SEED_SAMPLE_POLICIES:true}

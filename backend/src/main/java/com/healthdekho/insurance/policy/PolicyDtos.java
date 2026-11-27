@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public final class PolicyDtos {
@@ -34,7 +34,7 @@ public final class PolicyDtos {
                                   PaymentStatus paymentStatus, List<PaymentView> paymentHistory) {}
 
     public record PaymentView(String transactionReference, LocalDate paymentDate, BigDecimal amountPaid,
-                              BigDecimal penaltyAmount, String paymentMethod, OffsetDateTime createdAt) {}
+                              BigDecimal penaltyAmount, String paymentMethod, LocalDateTime createdAt) {}
 
     public record PageView<T>(List<T> content, int page, int size, long totalElements, int totalPages) {}
 

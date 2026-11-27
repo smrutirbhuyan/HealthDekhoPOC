@@ -11,7 +11,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.healthdekho.insurance.customer.Customer;
 import com.healthdekho.insurance.customer.CustomerRepository;
-import com.healthdekho.insurance.customer.CustomerStatus;
 import com.healthdekho.insurance.installment.PremiumInstallment;
 import com.healthdekho.insurance.installment.PremiumInstallmentRepository;
 import com.healthdekho.insurance.payment.PremiumPaymentRepository;
@@ -32,13 +31,13 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.MediaType;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 @SpringBootTest(properties = {
+        "app.customer.password=rollback-secret",
         "app.operator.email=operator@example.com",
         "app.operator.password=operator-secret"
 })
@@ -58,26 +57,21 @@ class PaymentRollbackIntegrationTest {
     @Autowired private CustomerPolicyRepository policies;
     @Autowired private PremiumInstallmentRepository installments;
     @Autowired private PremiumPaymentRepository payments;
-    @Autowired private PasswordEncoder passwordEncoder;
-    @Autowired private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void setUp() {
-        jdbcTemplate.execute("CREATE SEQUENCE IF NOT EXISTS policy_number_seq START WITH 1");
         Customer customer = new Customer();
         customer.setEmail(EMAIL);
-        customer.setPasswordHash(passwordEncoder.encode(PASSWORD));
         customer.setFullName("Payment Rollback");
         customer.setDateOfBirth(LocalDate.of(1990, 4, 15));
         customer.setPhone("9876501010");
-        customer.setStatus(CustomerStatus.ACTIVE);
         customers.saveAndFlush(customer);
 
         InsuranceProduct product = new InsuranceProduct();
         product.setProductCode(PRODUCT_CODE);
         product.setPolicyName("Rollback Test Cover");
         product.setPolicyType(PolicyType.TERM);
-        product.setTermMonths(12);
+        product.setTermYears(1);
         product.setPremiumFrequency(PremiumFrequency.MONTHLY);
         product.setPremiumAmount(new BigDecimal("100.00"));
         product.setSumInsured(new BigDecimal("50000.00"));

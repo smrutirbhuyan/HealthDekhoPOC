@@ -2,4 +2,4 @@ package com.healthdekho.insurance.recommendation;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface RecommendationRequestRepository extends JpaRepository<RecommendationRequest, Long> {}
+public interface PolicyRecommendationRepository extends JpaRepository<PolicyRecommendation, Long> {}

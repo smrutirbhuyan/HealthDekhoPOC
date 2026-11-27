@@ -94,11 +94,13 @@ public class PolicyService {
         PolicyScheduleCalculator.Schedule schedule = calculator.calculate(request.startDate(), product.getTermMonths(),
                 product.getPremiumFrequency(), product.getPremiumAmount());
         CustomerPolicy policy = new CustomerPolicy();
-        policy.setPolicyNumber(String.format(java.util.Locale.ROOT, "HDP-%010d", policies.nextPolicyNumber()));
+        policy.setPolicyNumber("HDK-" + LocalDate.now().getYear() + "-"
+                + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase(java.util.Locale.ROOT));
         policy.setCustomer(customer);
         policy.setProduct(product);
         policy.setStartDate(request.startDate());
         policy.setMaturityDate(schedule.maturityDate());
+        policy.setPolicyTermYears(product.getTermYears());
         policy.setPremiumFrequency(product.getPremiumFrequency());
         policy.setPremiumAmount(product.getPremiumAmount());
         policy.setSumInsured(product.getSumInsured());
@@ -196,29 +198,39 @@ public class PolicyService {
 
     private PolicyView view(CustomerPolicy policy) {
         List<PremiumInstallment> rows = installments.findByPolicy_IdOrderByInstallmentNumberAsc(policy.getId());
-        BigDecimal totalPaid = rows.stream().map(PremiumInstallment::getPaidAmount)
+        Set<Long> installmentIds = rows.stream().map(PremiumInstallment::getId).collect(Collectors.toSet());
+        List<PremiumPayment> history = installmentIds.isEmpty()
+                ? List.of() : payments.findByInstallment_IdInOrderByPaymentDateDesc(installmentIds);
+        BigDecimal totalPaid = history.stream().map(PremiumPayment::getAmountPaid)
                 .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
         BigDecimal remaining = rows.stream()
-            .map(row -> row.getScheduledAmount().subtract(row.getPaidAmount()).max(BigDecimal.ZERO))
-            .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
+                .map(row -> row.getScheduledAmount().subtract(history.stream()
+                        .filter(payment -> payment.getInstallment().getId().equals(row.getId()))
+                        .map(PremiumPayment::getAmountPaid).reduce(BigDecimal.ZERO, BigDecimal::add))
+                        .max(BigDecimal.ZERO))
+                .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.HALF_UP);
         return new PolicyView(policy.getPolicyNumber(), policy.getCustomer().getFullName(),
                 policy.getCustomer().getDateOfBirth(), policy.getProduct().getProductCode(),
                 policy.getProduct().getPolicyName(), policy.getProduct().getPolicyType(),
-                policy.getProduct().getTermMonths(), policy.getStartDate(), policy.getMaturityDate(),
+                Math.multiplyExact(policy.getPolicyTermYears(), 12), policy.getStartDate(), policy.getMaturityDate(),
                 policy.getPremiumFrequency(), policy.getPremiumAmount(), policy.getSumInsured(),
                 policy.getTotalPremiumPayable(), policy.getStatus(), totalPaid, remaining);
     }
 
     private InstallmentView installmentView(PremiumInstallment row, List<PremiumPayment> history, LocalDate today) {
-        BigDecimal premiumRemaining = row.getScheduledAmount().subtract(row.getPaidAmount()).max(BigDecimal.ZERO);
+        BigDecimal totalDue = row.getScheduledAmount().add(
+                row.getPenaltyAmount() == null ? BigDecimal.ZERO : row.getPenaltyAmount());
+        BigDecimal amountPaid = row.getPaidAmount() == null ? BigDecimal.ZERO : row.getPaidAmount();
+        BigDecimal premiumRemaining = totalDue.subtract(amountPaid).max(BigDecimal.ZERO);
         PaymentStatus status = row.getPaymentStatus();
         if (status != PaymentStatus.PAID && today.isAfter(row.getGracePeriodEndDate())) {
             status = PaymentStatus.OVERDUE;
         }
         List<PaymentView> paymentViews = history.stream().map(payment -> new PaymentView(
-                payment.getTransactionReference(), payment.getPaymentDate(), payment.getAmountPaid(),
+                payment.getTransactionReference() == null ? payment.getReceiptNumber() : payment.getTransactionReference(),
+                payment.getPaymentDate(), payment.getAmountPaid(),
                 payment.getPenaltyAmount(), payment.getPaymentMethod(), payment.getCreatedAt())).toList();
-        return new InstallmentView(row.getId(), row.getInstallmentNumber(), row.getScheduledAmount(), row.getPaidAmount(),
+        return new InstallmentView(row.getId(), row.getInstallmentNumber(), row.getScheduledAmount(), amountPaid,
                 premiumRemaining, row.getDueDate(), row.getGracePeriodEndDate(), status, paymentViews);
     }
 }

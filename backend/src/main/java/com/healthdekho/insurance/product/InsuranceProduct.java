@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "insurance_product")
+@Table(name = "insurance_products")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -25,27 +25,27 @@ public class InsuranceProduct {
     @Column(name = "product_id")
     private Long id;
 
-    @Column(name = "product_code", nullable = false, unique = true, length = 40)
+    @Column(name = "product_code", nullable = false, unique = true, length = 30)
     private String productCode;
 
-    @Column(name = "policy_name", nullable = false, length = 160)
+    @Column(name = "policy_name", nullable = false, length = 150)
     private String policyName;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "policy_type", nullable = false, length = 30, columnDefinition = "VARCHAR(30)")
+    @Column(name = "policy_type", nullable = false, length = 50, columnDefinition = "VARCHAR(50)")
     private PolicyType policyType;
 
-    @Column(name = "term_months", nullable = false)
-    private int termMonths;
+    @Column(name = "policy_term_years", nullable = false)
+    private int termYears;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "premium_frequency", nullable = false, length = 20, columnDefinition = "VARCHAR(20)")
     private PremiumFrequency premiumFrequency;
 
-    @Column(name = "premium_amount", nullable = false, precision = 19, scale = 2)
+    @Column(name = "premium_amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal premiumAmount;
 
-    @Column(name = "sum_insured", nullable = false, precision = 19, scale = 2)
+    @Column(name = "sum_insured", nullable = false, precision = 15, scale = 2)
     private BigDecimal sumInsured;
 
     @Column(name = "min_entry_age", nullable = false)
@@ -56,4 +56,8 @@ public class InsuranceProduct {
 
     @Column(nullable = false)
     private boolean active;
+
+    public int getTermMonths() {
+        return Math.multiplyExact(termYears, 12);
+    }
 }

@@ -6,7 +6,7 @@ import Pagination, { usePagination } from '../../shared/components/Pagination.js
 import { todayInputValue, validateRecommendation } from '../../shared/validation.js';
 
 const FREQUENCY_LABELS = { MONTHLY: 'Monthly', QUARTERLY: 'Quarterly', HALF_YEARLY: 'Half-yearly', YEARLY: 'Yearly' };
-const POLICY_TYPE_LABELS = { TERM: 'Term life', HEALTH: 'Health', SAVINGS: 'Savings' };
+const POLICY_TYPE_LABELS = { LIFE: 'Life', HEALTH: 'Health', MOTOR: 'Motor', TERM: 'Term life', SAVINGS: 'Savings' };
 
 export default function Recommendations({ credentials, profile, onRegister }) {
   const [dateOfBirth, setDateOfBirth] = useState(profile.dateOfBirth || '');
@@ -50,7 +50,7 @@ export default function Recommendations({ credentials, profile, onRegister }) {
             <input name="dateOfBirth" type="date" required max={todayInputValue()} value={dateOfBirth} onChange={(event) => { setDateOfBirth(event.target.value); setFieldErrors((current) => ({ ...current, dateOfBirth: undefined })); }} />
           </FormField>
           <FormField id="insuranceGoals" label="What would you like to protect?" error={fieldErrors.insuranceGoals}>
-            <textarea name="insuranceGoals" maxLength={2000} rows={4} value={goals} onChange={(event) => { setGoals(event.target.value); setFieldErrors((current) => ({ ...current, insuranceGoals: undefined })); }} placeholder="For example: health coverage for my family, or long-term income protection" />
+            <textarea name="insuranceGoals" maxLength={500} rows={4} value={goals} onChange={(event) => { setGoals(event.target.value); setFieldErrors((current) => ({ ...current, insuranceGoals: undefined })); }} placeholder="For example: health coverage for my family, or long-term income protection" />
           </FormField>
           <FormField id="preferredTerm" label="Preferred policy term" error={fieldErrors.preferredTerm}>
             <select name="preferredTerm" value={term} onChange={(event) => setTerm(event.target.value)}><option value="">No preference</option><option value="1 year">1 year</option><option value="5 years">5 years</option><option value="10 years">10 years</option><option value="20 years">20 years</option></select>

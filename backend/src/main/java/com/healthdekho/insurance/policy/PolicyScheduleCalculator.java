@@ -29,7 +29,7 @@ public class PolicyScheduleCalculator {
                 .toList();
 
         return new Schedule(
-                startDate.plusMonths(termMonths).minusDays(1),
+                startDate.plusMonths(termMonths),
                 installmentAmount.multiply(BigDecimal.valueOf(installmentCount)).setScale(2),
                 installments);
     }

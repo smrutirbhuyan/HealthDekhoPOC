@@ -5,7 +5,7 @@ import PolicyTable from '../../shared/components/PolicyTable.jsx';
 import Pagination, { usePagination } from '../../shared/components/Pagination.jsx';
 
 const FREQUENCY_LABELS = { MONTHLY: 'Monthly', QUARTERLY: 'Quarterly', HALF_YEARLY: 'Half-yearly', YEARLY: 'Yearly' };
-const POLICY_TYPE_LABELS = { TERM: 'Term life', HEALTH: 'Health', SAVINGS: 'Savings' };
+const POLICY_TYPE_LABELS = { LIFE: 'Life', HEALTH: 'Health', MOTOR: 'Motor', TERM: 'Term life', SAVINGS: 'Savings' };
 
 export default function Overview({ policies, products, profile, onRegister, onPay, onExplore }) {
   const totalCover = policies.reduce((sum, policy) => sum + Number(policy.sumInsured || 0), 0);

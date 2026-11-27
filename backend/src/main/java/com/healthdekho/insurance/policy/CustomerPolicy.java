@@ -18,13 +18,13 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
+import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "customer_policy", uniqueConstraints = {
+@Table(name = "customer_policies", uniqueConstraints = {
     @UniqueConstraint(name = "uk_customer_policy_customer_product", columnNames = {"customer_id", "product_id"})
 })
 @Getter
@@ -48,34 +48,37 @@ public class CustomerPolicy {
     @JoinColumn(name = "product_id", nullable = false)
     private InsuranceProduct product;
 
-    @Column(name = "start_date", nullable = false)
+    @Column(name = "policy_start_date", nullable = false)
     private LocalDate startDate;
 
-    @Column(name = "maturity_date", nullable = false)
+    @Column(name = "policy_maturity_date", nullable = false)
     private LocalDate maturityDate;
+
+    @Column(name = "policy_term_years", nullable = false)
+    private int policyTermYears;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "premium_frequency", nullable = false, length = 20, columnDefinition = "VARCHAR(20)")
     private PremiumFrequency premiumFrequency;
 
-    @Column(name = "premium_amount", nullable = false, precision = 19, scale = 2)
+    @Column(name = "premium_amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal premiumAmount;
 
-    @Column(name = "sum_insured", nullable = false, precision = 19, scale = 2)
+    @Column(name = "sum_insured", nullable = false, precision = 15, scale = 2)
     private BigDecimal sumInsured;
 
-    @Column(name = "total_premium_payable", nullable = false, precision = 19, scale = 2)
+    @Column(name = "total_premium_payable", nullable = false, precision = 15, scale = 2)
     private BigDecimal totalPremiumPayable;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20, columnDefinition = "VARCHAR(20)")
+    @Column(name = "policy_status", nullable = false, length = 20, columnDefinition = "VARCHAR(20)")
     private PolicyStatus status = PolicyStatus.ACTIVE;
 
     @Column(name = "created_at", nullable = false)
-    private OffsetDateTime createdAt;
+    private LocalDateTime createdAt;
 
     @PrePersist
     void onCreate() {
-        createdAt = OffsetDateTime.now();
+        createdAt = LocalDateTime.now();
     }
 }

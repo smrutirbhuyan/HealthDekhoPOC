@@ -61,8 +61,8 @@ export function validateRecommendation(values, today = todayInputValue()) {
   if (!validDate(values.dateOfBirth) || values.dateOfBirth > today) {
     errors.dateOfBirth = 'Enter a valid date of birth that is not in the future.';
   }
-  if (String(values.insuranceGoals || '').length > 2000) {
-    errors.insuranceGoals = 'Goals must be 2,000 characters or fewer.';
+  if (String(values.insuranceGoals || '').length > 500) {
+    errors.insuranceGoals = 'Goals must be 500 characters or fewer.';
   }
   if (String(values.preferredTerm || '').length > 50) errors.preferredTerm = 'Preferred term must be 50 characters or fewer.';
   return errors;

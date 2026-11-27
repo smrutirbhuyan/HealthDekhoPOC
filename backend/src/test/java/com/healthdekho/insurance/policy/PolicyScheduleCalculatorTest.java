@@ -16,7 +16,7 @@ class PolicyScheduleCalculatorTest {
         var schedule = calculator.calculate(
                 LocalDate.of(2026, 11, 24), 24, PremiumFrequency.MONTHLY, new BigDecimal("1250.00"));
 
-        assertThat(schedule.maturityDate()).isEqualTo(LocalDate.of(2028, 11, 23));
+        assertThat(schedule.maturityDate()).isEqualTo(LocalDate.of(2028, 11, 24));
         assertThat(schedule.totalPremium()).isEqualByComparingTo("30000.00");
         assertThat(schedule.installments()).hasSize(24);
         assertThat(schedule.installments().getFirst().dueDate()).isEqualTo(LocalDate.of(2026, 11, 24));

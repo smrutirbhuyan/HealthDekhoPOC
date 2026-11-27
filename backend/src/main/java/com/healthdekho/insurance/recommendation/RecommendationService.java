@@ -28,19 +28,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class RecommendationService {
 
-    private static final String PROMPT_VERSION = "rec-v1";
-
     private final CustomerService customers;
     private final ProductService products;
-    private final RecommendationRequestRepository requests;
-    private final RecommendationItemRepository items;
+    private final PolicyRecommendationRepository recommendations;
     private final ObjectProvider<ChatClient.Builder> chatClientBuilders;
     private final ObjectMapper objectMapper;
     private final String configuredModel;
     private final String modelVersion;
 
     public RecommendationService(CustomerService customers, ProductService products,
-                                 RecommendationRequestRepository requests, RecommendationItemRepository items,
+                                 PolicyRecommendationRepository recommendations,
                                  ObjectProvider<ChatClient.Builder> chatClientBuilders, ObjectMapper objectMapper,
                                  @Value("${spring.ai.model.chat:none}") String configuredProvider,
                                  @Value("${spring.ai.openai.chat.options.model:configured-openai-model}") String openAiModel,
@@ -49,8 +46,7 @@ public class RecommendationService {
                                  @Value("${app.ai.model-version:configured}") String modelVersion) {
         this.customers = customers;
         this.products = products;
-        this.requests = requests;
-        this.items = items;
+        this.recommendations = recommendations;
         this.chatClientBuilders = chatClientBuilders;
         this.objectMapper = objectMapper;
         this.configuredModel = switch (configuredProvider.toLowerCase(Locale.ROOT)) {
@@ -62,7 +58,7 @@ public class RecommendationService {
         this.modelVersion = modelVersion;
     }
 
-    @Transactional(noRollbackFor = ApiException.class)
+    @Transactional
     public RecommendationResult recommend(String email, RecommendationDtos.RecommendationRequest input) {
         Customer customer = customers.requireByEmail(email);
         java.time.LocalDate dateOfBirth = Optional.ofNullable(input.dateOfBirth())
@@ -73,20 +69,8 @@ public class RecommendationService {
         int age = Period.between(dateOfBirth, java.time.LocalDate.now()).getYears();
         List<InsuranceProduct> eligibleCatalog = products.eligibleFor(customer, age);
 
-        RecommendationRequest request = new RecommendationRequest();
-        request.setCustomer(customer);
-        request.setInsuranceGoals(cleanGoals(input.insuranceGoals()));
-        request.setPreferredTerm(input.preferredTerm());
-        request.setPreferredPolicyType(input.preferredPolicyType());
-        request.setCalculatedAge(age);
-        request.setModelName(eligibleCatalog.isEmpty() ? "not-invoked" : configuredModel);
-        request.setModelVersion(eligibleCatalog.isEmpty() ? null : modelVersion);
-        request.setPromptVersion(PROMPT_VERSION);
-        request = requests.saveAndFlush(request);
-
         if (eligibleCatalog.isEmpty()) {
-            return new RecommendationResult(request.getId(), request.getModelName(), request.getModelVersion(),
-                    request.getRequestedAt(), List.of());
+            return new RecommendationResult("not-invoked", null, OffsetDateTime.now(), List.of());
         }
 
         ChatClient.Builder builder;
@@ -96,8 +80,6 @@ public class RecommendationService {
             builder = null;
         }
         if (builder == null) {
-            request.setModelName("unavailable");
-            request.setModelVersion(null);
             throw ApiException.unavailable("Recommendations are unavailable because no AI provider is configured");
         }
 
@@ -105,7 +87,6 @@ public class RecommendationService {
         try {
             modelRecommendations = queryModel(builder, input, age, eligibleCatalog);
         } catch (Exception exception) {
-            request.setModelName(configuredModel);
             throw ApiException.unavailable("The recommendation provider could not complete this request");
         }
 
@@ -120,22 +101,22 @@ public class RecommendationService {
                 .filter(item -> normalizeSuitability(item.suitability()) != null)
                 .forEach(item -> uniqueResults.putIfAbsent(item.productCode().trim(), item));
 
-        List<RecommendationItem> savedItems = new ArrayList<>();
-        int rank = 1;
+        List<PolicyRecommendation> savedItems = new ArrayList<>();
         for (Map.Entry<String, ModelRecommendation> result : uniqueResults.entrySet()) {
             InsuranceProduct product = eligibleByCode.get(result.getKey());
-            RecommendationItem item = new RecommendationItem();
-            item.setRequest(request);
+            PolicyRecommendation item = new PolicyRecommendation();
+            item.setCustomer(customer);
             item.setProduct(product);
-            item.setRankOrder(rank++);
+            item.setCustomerGoal(cleanGoals(input.insuranceGoals()));
+            item.setCustomerAge(age);
             item.setRecommendationReason(result.getValue().reason().trim());
-            item.setSuitability(normalizeSuitability(result.getValue().suitability()));
-            item.setSelectedForRegistration(false);
+            item.setSuitabilityDescription(normalizeSuitability(result.getValue().suitability()));
+            item.setAiModel(configuredModel);
             savedItems.add(item);
         }
-        items.saveAll(savedItems);
-        return new RecommendationResult(request.getId(), request.getModelName(), request.getModelVersion(),
-                request.getRequestedAt(), savedItems.stream().map(this::view).toList());
+        List<PolicyRecommendation> saved = recommendations.saveAll(savedItems);
+        return new RecommendationResult(configuredModel, modelVersion, OffsetDateTime.now(),
+                saved.stream().map(this::view).toList());
     }
 
     private List<ModelRecommendation> queryModel(ChatClient.Builder builder,
@@ -203,12 +184,12 @@ public class RecommendationService {
         };
     }
 
-    private RecommendationView view(RecommendationItem item) {
+    private RecommendationView view(PolicyRecommendation item) {
         InsuranceProduct product = item.getProduct();
         return new RecommendationView(item.getId(), product.getProductCode(), product.getPolicyName(),
                 product.getPolicyType(), product.getTermMonths(), product.getSumInsured(),
                 product.getPremiumFrequency(), product.getPremiumAmount(), item.getRecommendationReason(),
-                item.getSuitability());
+                item.getSuitabilityDescription());
     }
 
     private record ModelRecommendation(String productCode, String reason, String suitability) {}

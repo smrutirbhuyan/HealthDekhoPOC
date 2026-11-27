@@ -24,8 +24,7 @@ spring:
         endpoint: http://localhost
 
 app:
+  customer:
+    password: test-customer-password
   jwt:
     secret: test-only-jwt-secret-change-is-not-needed-123456
-  seed:
-    demo-data: false
-    sample-policies: false

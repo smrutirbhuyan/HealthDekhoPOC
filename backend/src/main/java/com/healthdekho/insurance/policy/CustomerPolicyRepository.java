@@ -6,12 +6,8 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Query;
 
 public interface CustomerPolicyRepository extends JpaRepository<CustomerPolicy, Long> {
-
-    @Query(value = "SELECT nextval('policy_number_seq')", nativeQuery = true)
-    Long nextPolicyNumber();
 
     boolean existsByCustomer_IdAndProduct_Id(Long customerId, Long productId);
 

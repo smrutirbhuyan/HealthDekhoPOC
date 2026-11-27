@@ -13,14 +13,13 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "premium_payment")
+@Table(name = "premium_payments")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -35,27 +34,33 @@ public class PremiumPayment {
     @JoinColumn(name = "installment_id", nullable = false)
     private PremiumInstallment installment;
 
-    @Column(name = "transaction_reference", nullable = false, unique = true, length = 80)
+    @Column(name = "receipt_number", nullable = false, length = 50)
+    private String receiptNumber;
+
+    @Column(name = "transaction_reference", unique = true, length = 100)
     private String transactionReference;
 
     @Column(name = "payment_date", nullable = false)
     private LocalDate paymentDate;
 
-    @Column(name = "amount_paid", nullable = false, precision = 19, scale = 2)
+    @Column(name = "premium_paid", nullable = false, precision = 15, scale = 2)
     private BigDecimal amountPaid;
 
-    @Column(name = "penalty_amount", nullable = false, precision = 19, scale = 2)
+    @Column(name = "penalty_paid", precision = 15, scale = 2)
     private BigDecimal penaltyAmount;
 
-    @Column(name = "payment_method", nullable = false, length = 20)
+    @Column(name = "payment_method", length = 30)
     private String paymentMethod;
 
     @Column(name = "created_at", nullable = false)
-    private OffsetDateTime createdAt;
+    private java.time.LocalDateTime createdAt;
 
     @PrePersist
     void onCreate() {
-        createdAt = OffsetDateTime.now();
+        createdAt = java.time.LocalDateTime.now();
+        if (receiptNumber == null) {
+            receiptNumber = "REC-" + UUID.randomUUID().toString().replace("-", "").toUpperCase();
+        }
         if (transactionReference == null) {
             transactionReference = "TXN-" + UUID.randomUUID().toString().replace("-", "").toUpperCase();
         }

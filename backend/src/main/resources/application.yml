@@ -3,8 +3,8 @@ server:
 
 spring:
   profiles:
-    default: prod
-    active: ${ACTIVE_PROFILES:prod}
+    default: dev
+    active: ${ACTIVE_PROFILES:dev}
   config:
     import: optional:file:.env[.properties],optional:file:../.env[.properties]
   jpa:
@@ -17,7 +17,7 @@ spring:
           time_zone: UTC
   sql:
     init:
-      mode: always
+      mode: never
   ai:
     model:
       chat: none
@@ -29,11 +29,9 @@ app:
     secret: ${JWT_SECRET}
   operator:
     email: ${OPERATOR_EMAIL:}
-    password: ${OPERATOR_PASSWORD:}
-  seed:
-    demo-data: ${SEED_DEMO_DATA:false}
-    password: ${DEMO_PASSWORD:}
-    sample-policies: ${SEED_SAMPLE_POLICIES:false}
+    password: ${INSURANCE_ADMIN_PASSWORD:${OPERATOR_PASSWORD:}}
+  customer:
+    password: ${CUSTOMER_PASSWORD:}
   ai:
     model-version: ${AI_MODEL_VERSION:configured}
 

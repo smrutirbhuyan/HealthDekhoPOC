@@ -16,7 +16,7 @@ export function clearAuthToken() {
 }
 
 export async function request(path, credentials, config = {}) {
-  const isLoginRequest = path === '/api/auth/login' || path === '/api/auth/signup';
+  const isLoginRequest = path === '/api/auth/login';
   const token = isLoginRequest ? null : localStorage.getItem(TOKEN_KEY);
   try {
     const response = await client.request({
@@ -53,7 +53,6 @@ export function displayDate(value) {
 
 export const api = {
   login: (data) => request('/api/auth/login', null, { method: 'POST', data }),
-  signup: (data) => request('/api/auth/signup', null, { method: 'POST', data }),
   profile: () => request('/api/auth/me'),
   mine: () => request('/api/policies/mine'),
   availableProducts: () => request('/api/products/available'),

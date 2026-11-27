@@ -63,34 +63,66 @@ public class PaymentService {
         if (selected.size() != selectedIds.size()) {
             throw ApiException.badRequest("One or more selected installments do not belong to this policy");
         }
-        if (selected.stream().anyMatch(this::isSettled)) {
+        List<PremiumPayment> existingPayments = selected.isEmpty()
+                ? List.of()
+                : payments.findByInstallment_IdInOrderByPaymentDateDesc(
+                        selected.stream().map(PremiumInstallment::getId).toList());
+        var paymentsByInstallment = existingPayments.stream()
+                .collect(java.util.stream.Collectors.groupingBy(payment -> payment.getInstallment().getId()));
+        if (selected.stream().anyMatch(installment -> isSettled(installment,
+                paymentsByInstallment.getOrDefault(installment.getId(), List.of())))) {
             throw ApiException.conflict("A selected installment is already fully paid");
         }
 
         LocalDate paymentDate = LocalDate.now(clock);
         BigDecimal unallocated = request.amount().setScale(2, RoundingMode.UNNECESSARY);
         List<PaymentDtos.TransactionView> transactions = new ArrayList<>();
+        BigDecimal totalPenaltyPaid = BigDecimal.ZERO.setScale(2);
 
         for (PremiumInstallment installment : selected) {
             if (unallocated.signum() == 0) {
                 break;
             }
-            BigDecimal remaining = installment.getScheduledAmount().subtract(installment.getPaidAmount());
-            BigDecimal applied = unallocated.min(remaining);
-            installment.setPaidAmount(installment.getPaidAmount().add(applied));
-            installment.setPaymentStatus(nextStatus(installment, paymentDate));
+            List<PremiumPayment> history = paymentsByInstallment.getOrDefault(installment.getId(), List.of());
+            BigDecimal premiumPaid = history.stream().map(PremiumPayment::getAmountPaid)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal penaltyPaid = history.stream().map(PremiumPayment::getPenaltyAmount)
+                    .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal premiumRemaining = installment.getScheduledAmount().subtract(premiumPaid).max(BigDecimal.ZERO);
+            BigDecimal penaltyDue = installment.getPenaltyAmount() == null
+                    ? BigDecimal.ZERO : installment.getPenaltyAmount();
+            if (paymentDate.isAfter(installment.getGracePeriodEndDate()) && penaltyDue.signum() == 0) {
+                penaltyDue = premiumRemaining.multiply(new BigDecimal("0.10"))
+                        .setScale(2, RoundingMode.HALF_UP);
+                installment.setPenaltyAmount(penaltyDue);
+            }
+            BigDecimal penaltyRemaining = penaltyDue.subtract(penaltyPaid).max(BigDecimal.ZERO);
+            BigDecimal premiumApplied = unallocated.min(premiumRemaining);
+            BigDecimal penaltyApplied = unallocated.subtract(premiumApplied).min(penaltyRemaining);
+            if (premiumApplied.signum() == 0) {
+                throw ApiException.badRequest("A payment must include a premium amount");
+            }
+            if (premiumApplied.compareTo(premiumRemaining) == 0
+                    && penaltyApplied.compareTo(penaltyRemaining) < 0
+                    && unallocated.compareTo(premiumRemaining.add(penaltyRemaining)) < 0) {
+                throw ApiException.badRequest("The remaining premium and late-payment penalty must be paid together");
+            }
+            BigDecimal applied = premiumApplied.add(penaltyApplied);
+            installment.setPaidAmount(paidAmount(installment).add(applied));
+            installment.setPaymentStatus(nextStatus(installment));
 
             PremiumPayment payment = new PremiumPayment();
             payment.setInstallment(installment);
             payment.setTransactionReference("TXN-" + UUID.randomUUID().toString().replace("-", "").toUpperCase());
             payment.setPaymentDate(paymentDate);
-            payment.setAmountPaid(applied);
-            payment.setPenaltyAmount(BigDecimal.ZERO.setScale(2));
+            payment.setAmountPaid(premiumApplied);
+            payment.setPenaltyAmount(penaltyApplied);
             payment.setPaymentMethod(method);
             payments.save(payment);
 
             transactions.add(new PaymentDtos.TransactionView(payment.getTransactionReference(), installment.getId(),
-                    installment.getInstallmentNumber(), paymentDate, applied, BigDecimal.ZERO.setScale(2), method));
+                    installment.getInstallmentNumber(), paymentDate, premiumApplied, penaltyApplied, method));
+            totalPenaltyPaid = totalPenaltyPaid.add(penaltyApplied);
             unallocated = unallocated.subtract(applied);
         }
 
@@ -98,11 +130,8 @@ public class PaymentService {
             throw ApiException.badRequest("Payment exceeds the remaining amount on the selected installments");
         }
 
-        if (installments.findByPolicy_IdOrderByInstallmentNumberAsc(policy.getId()).stream().allMatch(this::isSettled)) {
-            policy.setStatus(PolicyStatus.FULLY_PAID);
-        }
         return new PaymentDtos.PaymentResult(policy.getPolicyNumber(), request.amount().setScale(2),
-                BigDecimal.ZERO.setScale(2), policy.getStatus().name(), List.copyOf(transactions));
+                totalPenaltyPaid, policy.getStatus().name(), List.copyOf(transactions));
     }
 
     private void assertCanManage(CustomerPolicy policy, Authentication authentication) {
@@ -116,17 +145,29 @@ public class PaymentService {
         }
     }
 
-    private PaymentStatus nextStatus(PremiumInstallment installment, LocalDate today) {
-        if (isSettled(installment)) {
+    private PaymentStatus nextStatus(PremiumInstallment installment) {
+        BigDecimal totalDue = installment.getScheduledAmount().add(
+                installment.getPenaltyAmount() == null ? BigDecimal.ZERO : installment.getPenaltyAmount());
+        if (installment.getPaidAmount().compareTo(totalDue) >= 0) {
             return PaymentStatus.PAID;
         }
-        if (installment.getPaidAmount().signum() > 0) {
+        if (paidAmount(installment).signum() > 0) {
             return PaymentStatus.PARTIALLY_PAID;
         }
-        return today.isAfter(installment.getGracePeriodEndDate()) ? PaymentStatus.OVERDUE : PaymentStatus.PENDING;
+        return LocalDate.now(clock).isAfter(installment.getGracePeriodEndDate())
+                ? PaymentStatus.OVERDUE : PaymentStatus.PENDING;
     }
 
-    private boolean isSettled(PremiumInstallment installment) {
-        return installment.getPaidAmount().compareTo(installment.getScheduledAmount()) >= 0;
+    private boolean isSettled(PremiumInstallment installment, List<PremiumPayment> history) {
+        BigDecimal penaltyPaid = history.stream().map(PremiumPayment::getPenaltyAmount)
+                .filter(java.util.Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalDue = installment.getScheduledAmount().add(
+                installment.getPenaltyAmount() == null ? BigDecimal.ZERO : installment.getPenaltyAmount());
+        return paidAmount(installment).compareTo(totalDue) >= 0 && penaltyPaid
+                .compareTo(installment.getPenaltyAmount() == null ? BigDecimal.ZERO : installment.getPenaltyAmount()) >= 0;
+    }
+
+    private BigDecimal paidAmount(PremiumInstallment installment) {
+        return installment.getPaidAmount() == null ? BigDecimal.ZERO : installment.getPaidAmount();
     }
 }

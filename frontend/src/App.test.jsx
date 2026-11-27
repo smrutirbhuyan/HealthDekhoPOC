@@ -1,5 +1,5 @@
 ﻿import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App.jsx';
 
@@ -18,21 +18,11 @@ vi.mock('./api.js', () => ({
   money: (value) => String(value || 0),
 }));
 
-describe('customer signup', () => {
+describe('customer authentication and workspace', () => {
   beforeEach(() => {
     mockSaveAuthToken.mockReset();
     mockClearAuthToken.mockReset();
     mockRequest.mockImplementation(async (path) => {
-      if (path === '/api/auth/signup') {
-        return {
-          customerId: 101,
-          email: 'amaya.rao@example.com',
-          fullName: 'Amaya Rao',
-          dateOfBirth: '1995-06-12',
-          phone: '+91 98765 43210',
-          roles: ['CUSTOMER'],
-        };
-      }
       if (path === '/api/auth/login') {
         return { token: 'test-jwt', customerId: 101, email: 'amaya.rao@example.com', fullName: 'Amaya Rao', roles: ['CUSTOMER'] };
       }
@@ -47,30 +37,16 @@ describe('customer signup', () => {
     vi.clearAllMocks();
   });
 
-  it('creates an account and opens the customer dashboard', async () => {
+  it('signs in an existing customer and opens the dashboard', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     await screen.findByRole('button', { name: 'Sign in' });
-    await user.click(screen.getByRole('button', { name: 'Create account' }));
-    await user.type(screen.getByLabelText('Full name'), 'Amaya Rao');
     await user.type(screen.getByLabelText('Email address'), 'amaya.rao@example.com');
-    fireEvent.change(screen.getByLabelText('Date of birth'), { target: { value: '1995-06-12' } });
-    await user.type(screen.getByLabelText('Phone number'), '+91 98765 43210');
     await user.type(screen.getByLabelText('Password'), 'secure-password');
-    await user.click(screen.getByRole('button', { name: 'Create account', exact: true }));
+    await user.click(screen.getByRole('button', { name: 'Sign in', exact: true }));
 
     expect(await screen.findByRole('heading', { name: 'Good to see you, Amaya.' })).toBeTruthy();
-    expect(mockRequest).toHaveBeenCalledWith('/api/auth/signup', null, {
-      method: 'POST',
-      data: {
-        email: 'amaya.rao@example.com',
-        password: 'secure-password',
-        fullName: 'Amaya Rao',
-        dateOfBirth: '1995-06-12',
-        phone: '+91 98765 43210',
-      },
-    });
     expect(mockRequest).toHaveBeenCalledWith('/api/auth/login', null, {
       method: 'POST',
       data: { email: 'amaya.rao@example.com', password: 'secure-password' },
@@ -217,19 +193,18 @@ describe('customer signup', () => {
     expect(screen.queryByRole('button', { name: 'Open sidebar' })).toBeNull();
   });
 
-  it('blocks invalid signup and associates inline errors with their fields', async () => {
+  it('blocks empty credentials and associates inline errors with their fields', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     await screen.findByRole('button', { name: 'Sign in' });
-    await user.click(screen.getByRole('button', { name: 'Create account' }));
-    await user.click(screen.getByRole('button', { name: 'Create account', exact: true }));
+    await user.click(screen.getByRole('button', { name: 'Sign in', exact: true }));
 
     const email = screen.getByLabelText('Email address');
     expect(screen.getByText('Enter your email address.')).toBeTruthy();
     expect(email.getAttribute('aria-invalid')).toBe('true');
     expect(email.getAttribute('aria-describedby')).toContain('email-error');
-    expect(screen.getByText('Date of birth cannot be in the future.')).toBeTruthy();
-    expect(mockRequest).not.toHaveBeenCalledWith('/api/auth/signup', expect.anything(), expect.anything());
+    expect(screen.getByText('Enter your password.')).toBeTruthy();
+    expect(mockRequest).not.toHaveBeenCalledWith('/api/auth/login', null, expect.anything());
   });
 });

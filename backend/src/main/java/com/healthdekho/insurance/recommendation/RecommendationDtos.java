@@ -14,7 +14,7 @@ public final class RecommendationDtos {
     private RecommendationDtos() {}
 
     public record RecommendationRequest(@PastOrPresent LocalDate dateOfBirth,
-                                        @Size(max = 2000) String insuranceGoals,
+                                        @Size(max = 500) String insuranceGoals,
                                         @Size(max = 50) String preferredTerm,
                                         PolicyType preferredPolicyType) {}
 
@@ -23,6 +23,6 @@ public final class RecommendationDtos {
                                      PremiumFrequency premiumFrequency, BigDecimal premiumAmount,
                                      String recommendationReason, String suitability) {}
 
-    public record RecommendationResult(Long recommendationRequestId, String modelName, String modelVersion,
+    public record RecommendationResult(String modelName, String modelVersion,
                                       OffsetDateTime requestedAt, List<RecommendationView> recommendations) {}
 }

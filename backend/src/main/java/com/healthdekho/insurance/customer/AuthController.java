@@ -6,12 +6,10 @@ import java.util.Set;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -65,11 +63,6 @@ public class AuthController {
                 JwsHeader.with(MacAlgorithm.HS256).build(), claims)).getTokenValue();
         return new AuthResponse(token, profile.customerId(), profile.email(), profile.fullName(),
                 profile.dateOfBirth(), profile.phone(), profile.roles());
-    }
-
-    @PostMapping("/signup")
-    public ResponseEntity<Profile> signup(@Valid @RequestBody CustomerRegistrationRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(profile(customers.register(request)));
     }
 
     @GetMapping("/me")

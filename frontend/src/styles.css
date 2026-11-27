@@ -703,6 +703,8 @@ input, select, textarea {
 input:hover, select:hover, textarea:hover { border-color: #bdcfc1; }
 input:focus, select:focus, textarea:focus { background: #fff; }
 input[type="checkbox"] { width: 18px; min-width: 18px; height: 18px; min-height: 18px; accent-color: var(--forest); }
+.claim-document-toggle { display: flex; align-items: center; gap: 9px; font-size: 12px; }
+.claim-review-actions { display: flex; gap: 4px; }
 .form-field { gap: 8px; }
 .form-field > label { color: #334a3d; font-size: 12px; }
 .preference-panel, .payment-form-section, .policy-lookup, .search-panel {

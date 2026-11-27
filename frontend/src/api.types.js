@@ -1,6 +1,6 @@
 /** @typedef {'TERM'|'HEALTH'|'SAVINGS'} PolicyType */
 /** @typedef {'MONTHLY'|'QUARTERLY'|'HALF_YEARLY'|'YEARLY'} PremiumFrequency */
-/** @typedef {'ACTIVE'|'FULLY_PAID'|'MATURED'} PolicyStatus */
+/** @typedef {'ACTIVE'|'LAPSED'|'MATURED'} PolicyStatus */
 /** @typedef {'PENDING'|'PARTIALLY_PAID'|'PAID'|'OVERDUE'} PaymentStatus */
 
 /**

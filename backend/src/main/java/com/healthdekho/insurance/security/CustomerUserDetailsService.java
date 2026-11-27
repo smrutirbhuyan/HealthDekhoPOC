@@ -1,7 +1,7 @@
 package com.healthdekho.insurance.security;
 
 import com.healthdekho.insurance.customer.CustomerRepository;
-import com.healthdekho.insurance.customer.CustomerStatus;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.User;
@@ -16,16 +16,22 @@ public class CustomerUserDetailsService implements UserDetailsService {
 
     private final CustomerRepository customers;
     private final PasswordEncoder passwordEncoder;
+    private final String customerPasswordHash;
     private final String operatorEmail;
     private final String operatorPassword;
 
     public CustomerUserDetailsService(
             CustomerRepository customers,
             PasswordEncoder passwordEncoder,
+            @Value("${app.customer.password:}") String customerPassword,
             @Value("${app.operator.email:}") String operatorEmail,
             @Value("${app.operator.password:}") String operatorPassword) {
+        if (customerPassword.isBlank() || customerPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalStateException("app.customer.password must be set and no longer than 72 UTF-8 bytes");
+        }
         this.customers = customers;
         this.passwordEncoder = passwordEncoder;
+        this.customerPasswordHash = passwordEncoder.encode(customerPassword);
         this.operatorEmail = operatorEmail;
         this.operatorPassword = operatorPassword;
     }
@@ -35,9 +41,8 @@ public class CustomerUserDetailsService implements UserDetailsService {
         String normalizedEmail = username.toLowerCase(Locale.ROOT);
         return customers.findByEmailIgnoreCase(normalizedEmail)
                 .map(customer -> User.withUsername(customer.getEmail())
-                        .password(customer.getPasswordHash())
+                        .password(customerPasswordHash)
                         .roles("CUSTOMER")
-                        .disabled(customer.getStatus() != CustomerStatus.ACTIVE)
                         .build())
                 .orElseGet(() -> operatorUser(normalizedEmail));
     }

@@ -13,7 +13,7 @@ public final class PaymentDtos {
     private PaymentDtos() {}
 
     public record PaymentRequest(
-            @NotNull @DecimalMin(value = "0.01") @Digits(integer = 17, fraction = 2) BigDecimal amount,
+            @NotNull @DecimalMin(value = "0.01") @Digits(integer = 13, fraction = 2) BigDecimal amount,
             @NotEmpty List<@NotNull Long> installmentIds,
             @NotNull String paymentMethod) {}
 
