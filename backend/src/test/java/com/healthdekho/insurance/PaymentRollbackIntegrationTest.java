@@ -9,17 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.healthdekho.insurance.customer.Customer;
-import com.healthdekho.insurance.customer.CustomerRepository;
-import com.healthdekho.insurance.installment.PremiumInstallment;
-import com.healthdekho.insurance.installment.PremiumInstallmentRepository;
-import com.healthdekho.insurance.payment.PremiumPaymentRepository;
-import com.healthdekho.insurance.policy.CustomerPolicy;
-import com.healthdekho.insurance.policy.CustomerPolicyRepository;
-import com.healthdekho.insurance.product.InsuranceProduct;
-import com.healthdekho.insurance.product.InsuranceProductRepository;
-import com.healthdekho.insurance.product.PolicyType;
-import com.healthdekho.insurance.product.PremiumFrequency;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -29,12 +18,23 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import com.healthdekho.insurance.customer.entity.Customer;
+import com.healthdekho.insurance.customer.repository.CustomerRepository;
+import com.healthdekho.insurance.policy.entity.CustomerPolicy;
+import com.healthdekho.insurance.policy.repository.CustomerPolicyRepository;
+import com.healthdekho.insurance.product.entity.InsuranceProduct;
+import com.healthdekho.insurance.product.entity.PolicyType;
+import com.healthdekho.insurance.product.entity.PremiumFrequency;
+import com.healthdekho.insurance.product.repository.InsuranceProductRepository;
+import com.healthdekho.insurance.payment.repository.PremiumPaymentRepository;
+import com.healthdekho.insurance.installment.entity.PremiumInstallment;
+import com.healthdekho.insurance.installment.repository.PremiumInstallmentRepository;
 
 @SpringBootTest(properties = {
         "app.customer.password=rollback-secret",

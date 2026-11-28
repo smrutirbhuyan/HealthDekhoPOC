@@ -1,6 +1,5 @@
 package com.healthdekho.insurance.security;
 
-import com.healthdekho.insurance.customer.CustomerRepository;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,6 +9,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import com.healthdekho.insurance.customer.repository.CustomerRepository;
 
 @Service
 public class CustomerUserDetailsService implements UserDetailsService {

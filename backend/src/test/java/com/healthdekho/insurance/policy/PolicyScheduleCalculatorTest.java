@@ -2,10 +2,11 @@ package com.healthdekho.insurance.policy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.healthdekho.insurance.product.PremiumFrequency;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
+import com.healthdekho.insurance.policy.service.PolicyScheduleCalculator;
+import com.healthdekho.insurance.product.entity.PremiumFrequency;
 
 class PolicyScheduleCalculatorTest {
 
