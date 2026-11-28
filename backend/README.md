@@ -24,10 +24,10 @@ mvn -f backend/pom.xml test
 From the repository root, run:
 
 ```powershell
-.\backend\package-ebs.ps1
+.\package-deployment.ps1
 ```
 
-The script runs the Maven clean package lifecycle, including tests, and creates the stable upload artifact at `backend\target\healthdekho-api.jar`. Upload that JAR to an AWS Elastic Beanstalk Java platform using Corretto 21.
+The script runs the Maven clean package lifecycle, including tests, builds the frontend, and creates `deployment-package\backend\healthdekho-backend.zip` and `deployment-package\frontend\`. The backend ZIP contains `healthdekho-api.jar` and the `.ebextensions` configuration. Upload the ZIP to an AWS Elastic Beanstalk Java platform using Corretto 21. Upload the contents of the frontend folder to the configured static hosting origin.
 
 Set production environment properties in Elastic Beanstalk:
 

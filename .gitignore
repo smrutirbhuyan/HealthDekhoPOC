@@ -5,3 +5,4 @@ _bmad/render/
 **/target/
 frontend/node_modules/
 frontend/dist/
+/deployment-package/
