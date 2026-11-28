@@ -169,10 +169,68 @@ input::placeholder, textarea::placeholder { color: #9aa49d; }
 .payment-summary > div:not(:first-child) { display: grid; gap: 6px; padding-left: 14px; border-left: 1px solid #ccdbce; }
 .payment-summary > div > span { color: #698073; font-size: 10px; }
 .payment-summary > div > strong { color: #20392e; font: 700 15px 'Space Grotesk', sans-serif; }
-.payment-form-section { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr); gap: 20px; align-items: center; margin: 22px 0 32px; padding: 18px; border: 1px solid var(--line); border-radius: 5px; background: white; }
-.payment-form-section h2 { margin-bottom: 7px; }
-.payment-form-section .muted { margin: 0; font-size: 11px; }
-.payment-form { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(140px, 1fr) auto; gap: 10px; align-items: end; }
+.payment-form-section { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: flex-start; margin: 32px 0 48px; padding: 0; border: none; border-radius: 0; background: transparent; }
+
+.payment-left-side { display: flex; flex-direction: column; gap: 24px; }
+.payment-right-side { display: flex; flex-direction: column; gap: 0; }
+
+.payment-header { }
+.payment-header .eyebrow { display: block; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; color: #718076; margin: 0 0 12px; text-transform: uppercase; }
+.payment-header h2 { margin: 0 0 12px; font-size: 32px; font-weight: 700; color: #1d2925; letter-spacing: -0.8px; line-height: 1.2; }
+.payment-header .muted { font-size: 15px; color: #6f7a74; margin: 0; line-height: 1.6; }
+
+.overdue-alert { background: linear-gradient(135deg, #fff8f3 0%, #fffaf7 100%); border: 1px solid #ffdcc4; border-radius: 16px; padding: 20px; box-shadow: 0 4px 16px rgba(255, 160, 100, 0.08); }
+
+.overdue-status { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+.status-icon { font-size: 28px; line-height: 1; flex-shrink: 0; }
+.status-text { flex: 1; }
+.status-title { font-size: 15px; font-weight: 700; color: #c17a1a; margin: 0 0 2px; }
+.status-desc { font-size: 12px; color: #9d7a5c; margin: 0; line-height: 1.3; }
+
+.amount-summary { background: white; border-radius: 12px; padding: 18px; border: 1px solid #f5e6d3; }
+.summary-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; }
+.summary-label { font-size: 14px; color: #718076; font-weight: 500; }
+.summary-value { font-size: 18px; font-weight: 700; color: #1d2925; }
+.summary-value.premium-value { color: #174c3e; }
+.summary-value.penalty-value { color: #e74c3c; }
+
+.summary-divider { height: 1px; background: #f0e6d3; margin: 0; }
+
+.total-row { padding: 18px 12px; background: linear-gradient(90deg, rgba(220, 233, 109, 0.08) 0%, rgba(220, 233, 109, 0.03) 100%); border-radius: 8px; }
+.total-label { font-size: 15px; font-weight: 700; color: #1d2925; text-transform: uppercase; letter-spacing: 0.5px; }
+.total-value { font-size: 26px; font-weight: 800; color: #174c3e; letter-spacing: -0.5px; }
+
+.info-title { font-size: 16px; font-weight: 700; color: #1d2925; margin: 0 0 16px; }
+.info-amount { font-size: 32px; font-weight: 800; color: #174c3e; margin: 0; }
+
+.payment-form-modern { display: flex; flex-direction: column; gap: 20px; padding: 32px; background: white; border-radius: 16px; border: 1px solid #e2e8e2; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04); height: fit-content; position: sticky; top: 100px; }
+
+.form-title { margin-bottom: 8px; }
+.form-label { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: #718076; margin: 0; text-transform: uppercase; }
+
+.input-wrapper { position: relative; display: flex; align-items: center; }
+.currency-symbol { position: absolute; left: 14px; font-size: 16px; font-weight: 700; color: #718076; }
+.input-wrapper input { padding-left: 36px !important; font-size: 18px !important; font-weight: 700 !important; }
+.input-wrapper input.highlight-input { border-color: #e74c3c !important; border-width: 2px !important; background: #fffbfb !important; color: #e74c3c; }
+
+.amount-requirement { display: flex; gap: 12px; padding: 14px 16px; background: #f0f8f5; border-radius: 10px; border: 1px solid #d4e8e1; margin: 0 0 4px; }
+.requirement-icon { font-size: 20px; line-height: 1.4; flex-shrink: 0; }
+.requirement-text { flex: 1; }
+.requirement-text p { font-size: 13px; color: #3f5a52; margin: 0 0 2px; line-height: 1.4; }
+.requirement-text p:last-child { margin-bottom: 0; }
+.requirement-text p strong { font-weight: 700; color: #1d5a44; }
+.requirement-text .breakdown { font-size: 12px; color: #6f8a81; font-weight: 500; }
+
+.payment-method-select { }
+
+.payment-info-box { display: flex; justify-content: space-between; align-items: center; padding: 16px; background: #f4f9f7; border-radius: 10px; border: 1px solid #d4e8e1; }
+.info-label { font-size: 12px; color: #718076; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.info-amount { font-size: 20px; font-weight: 700; color: #174c3e; }
+
+.payment-button { margin-top: 12px !important; padding: 16px 24px !important; min-height: 52px; font-size: 15px !important; font-weight: 700 !important; letter-spacing: 0.3px; display: flex !important; justify-content: center; gap: 10px; }
+.payment-button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(23, 76, 62, 0.22); }
+.payment-button:active:not(:disabled) { transform: translateY(0); }
+
 .payment-total { min-height: 39px; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding-left: 9px; border-left: 2px solid #dce96d; }
 .payment-total span { color: var(--muted); font-size: 9px; }
 .payment-total strong { color: #263f34; font-size: 12px; }
@@ -232,7 +290,8 @@ input::placeholder, textarea::placeholder { color: #9aa49d; }
   .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .payment-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .payment-summary > div:not(:first-child) { padding-left: 0; border: 0; }
-  .payment-form-section { grid-template-columns: 1fr; }
+  .payment-form-section { grid-template-columns: 1fr; gap: 20px; }
+  .overdue-breakdown { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   .app-shell { display: flex; flex-direction: column; }

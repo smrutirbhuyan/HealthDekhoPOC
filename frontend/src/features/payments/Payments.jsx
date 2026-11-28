@@ -61,14 +61,12 @@ export default function Payments({ credentials, policies, initialPolicy, onPolic
       gracePeriodEndDate.setHours(0, 0, 0, 0);
       
       const remaining = Number(row.remainingAmount || 0);
-      const penalty = Number(row.penaltyAmount || 0);
       
       if (today > gracePeriodEndDate) {
-        totalOverdue += penalty > 0 ? penalty : 0;
-        totalDue += remaining;
-      } else {
-        totalDue += remaining;
+        const penaltyAmount = remaining * 0.10;
+        totalOverdue += penaltyAmount;
       }
+      totalDue += remaining;
     });
     
     return { totalDue, totalOverdue };
@@ -151,69 +149,102 @@ export default function Payments({ credentials, policies, initialPolicy, onPolic
           {!selected.length && !fieldErrors.installmentIds && <p className="selection-help">Select at least one installment to record a payment.</p>}
         </section>
         <section className="payment-form-section">
-          <div><p className="eyebrow">MAKE A PAYMENT</p><h2>Settle selected installments</h2><p className="muted">Payments are allocated to the earliest due selected installment first.</p></div>
-          <form className="payment-form" noValidate onSubmit={pay}>
+          <div className="payment-left-side">
+            <div className="payment-header">
+              <p className="eyebrow">MAKE A PAYMENT</p>
+              <h2>Settle selected installments</h2>
+              <p className="muted">Payments are allocated to the earliest due selected installment first.</p>
+            </div>
+            
             {selectedOverdue > 0 && (
-              <div className="payment-breakdown" style={{
-                marginBottom: '1rem',
-                padding: '1rem',
-                backgroundColor: '#fff3cd',
-                border: '1px solid #ffc107',
-                borderRadius: '4px'
-              }}>
-                <p style={{ fontSize: '0.875rem', color: '#856404', margin: '0 0 0.5rem 0' }}>⚠️ Overdue Payment Detected</p>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', fontSize: '0.875rem', marginBottom: '0.75rem' }}>
-                  <div>
-                    <span style={{ color: '#666' }}>Regular Due:</span>
-                    <strong style={{ display: 'block', color: '#333' }}>{money(selectedDue - selectedOverdue)}</strong>
-                  </div>
-                  <div>
-                    <span style={{ color: '#856404' }}>Overdue Penalty:</span>
-                    <strong style={{ display: 'block', color: '#dc3545' }}>{money(selectedOverdue)}</strong>
+              <div className="overdue-alert">
+                <div className="overdue-status">
+                  <div className="status-icon">⚠️</div>
+                  <div className="status-text">
+                    <p className="status-title">Overdue Payment</p>
+                    <p className="status-desc">Complete payment required to settle</p>
                   </div>
                 </div>
-                <div style={{ paddingTop: '0.75rem', borderTop: '1px solid #ffc107', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <span style={{ color: '#856404' }}>Total to Pay:</span>
-                    <strong style={{ display: 'block', color: '#dc3545', fontSize: '1.1rem' }}>{money(selectedDue + selectedOverdue)}</strong>
+                
+                <div className="amount-summary">
+                  <div className="summary-row">
+                    <span className="summary-label">Premium Amount</span>
+                    <span className="summary-value premium-value">{money(selectedDue)}</span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => { setAmount(String(selectedDue + selectedOverdue)); setFieldErrors((current) => ({ ...current, amount: undefined })); }}
-                    style={{
-                      padding: '0.5rem 1rem',
-                      backgroundColor: '#ffc107',
-                      border: 'none',
-                      borderRadius: '4px',
-                      cursor: 'pointer',
-                      fontWeight: 'bold',
-                      color: '#333'
-                    }}
-                  >
-                    Pay Full Amount
-                  </button>
+                  <div className="summary-divider"></div>
+                  <div className="summary-row">
+                    <span className="summary-label">Late Penalty (10%)</span>
+                    <span className="summary-value penalty-value">{money(selectedOverdue)}</span>
+                  </div>
+                  <div className="summary-divider"></div>
+                  <div className="summary-row total-row">
+                    <span className="summary-label total-label">Total Amount Due</span>
+                    <span className="summary-value total-value">{money(selectedDue + selectedOverdue)}</span>
+                  </div>
                 </div>
               </div>
             )}
-            <FormField id="payment-amount" label="Amount" error={fieldErrors.amount}><input type="number" step="0.01" min="0.01" max={selectedDue + selectedOverdue || undefined} value={amount} onChange={(event) => { setAmount(event.target.value); setFieldErrors((current) => ({ ...current, amount: undefined })); }} placeholder="0.00" required /></FormField>
-            <FormField id="payment-method" label="Payment method"><select value={method} onChange={(event) => setMethod(event.target.value)}><option>UPI</option><option>NET_BANKING</option><option>CARD</option><option>CASH</option><option>OTHER</option></select></FormField>
-            {selectedOverdue > 0 && (
-              <FormField id="payment-reason" label="Reason for late payment" error={fieldErrors.reason}>
-                <textarea
-                  id="payment-reason"
-                  value={reason}
-                  onChange={(event) => { setReason(event.target.value); setFieldErrors((current) => ({ ...current, reason: undefined })); }}
-                  placeholder="Provide reason for delayed payment (e.g., temporary financial difficulty, processing delay)"
-                  rows={3}
-                  style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid #ccc', fontFamily: 'inherit' }}
-                />
-              </FormField>
-            )}
+
             {!selectedOverdue && selectedDue > 0 && (
-              <div className="payment-total"><span>Amount due</span><strong>{money(selectedDue)}</strong></div>
+              <div className="overdue-alert">
+                <div className="payment-info-card">
+                  <p className="info-title">Amount Due</p>
+                  <p className="info-amount">{money(selectedDue)}</p>
+                </div>
+              </div>
             )}
-            <button type="submit" className="button button-primary" disabled={busy}>Record payment <ArrowRight size={16} /></button>
-          </form>
+          </div>
+          
+          <div className="payment-right-side">
+            <form className="payment-form-modern" noValidate onSubmit={pay}>
+              <div className="form-title">
+                <p className="form-label">Payment Details</p>
+              </div>
+
+              <FormField id="payment-amount" label={selectedOverdue > 0 ? "Enter Payment Amount" : "Amount to Pay"} error={fieldErrors.amount}>
+                <div className="input-wrapper">
+                  <span className="currency-symbol">₹</span>
+                  <input 
+                    type="number" 
+                    step="0.01" 
+                    min="0.01" 
+                    max={selectedDue + selectedOverdue || undefined} 
+                    value={amount} 
+                    onChange={(event) => { setAmount(event.target.value); setFieldErrors((current) => ({ ...current, amount: undefined })); }} 
+                    placeholder={selectedOverdue > 0 ? String((selectedDue + selectedOverdue).toFixed(2)) : "0.00"}
+                    required 
+                    className={selectedOverdue > 0 ? "highlight-input" : ""}
+                  />
+                </div>
+              </FormField>
+              
+              {selectedOverdue > 0 && (
+                <div className="amount-requirement">
+                  <div className="requirement-icon">ℹ️</div>
+                  <div className="requirement-text">
+                    <p><strong>Minimum:</strong> {money(selectedDue + selectedOverdue)}</p>
+                    <p className="breakdown">({money(selectedDue)} + {money(selectedOverdue)})</p>
+                  </div>
+                </div>
+              )}
+              
+              <FormField id="payment-method" label="Select Payment Method">
+                <select value={method} onChange={(event) => setMethod(event.target.value)} className="payment-method-select">
+                  <option value="">Choose a method</option>
+                  <option value="UPI">UPI Transfer</option>
+                  <option value="NET_BANKING">Net Banking</option>
+                  <option value="CARD">Credit/Debit Card</option>
+                  <option value="CASH">Cash Payment</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </FormField>
+              
+              <button type="submit" className="button button-primary button-wide payment-button" disabled={busy}>
+                <span>Record payment</span>
+                <ArrowRight size={18} />
+              </button>
+            </form>
+          </div>
         </section>
         <section className="section-block">
           <div className="section-heading"><div><p className="eyebrow">TRANSACTIONS</p><h2>Payment history</h2></div></div>
