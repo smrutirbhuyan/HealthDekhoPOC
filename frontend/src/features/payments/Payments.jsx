@@ -162,7 +162,7 @@ export default function Payments({ credentials, policies, initialPolicy, onPolic
                 borderRadius: '4px'
               }}>
                 <p style={{ fontSize: '0.875rem', color: '#856404', margin: '0 0 0.5rem 0' }}>⚠️ Overdue Payment Detected</p>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', fontSize: '0.875rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', fontSize: '0.875rem', marginBottom: '0.75rem' }}>
                   <div>
                     <span style={{ color: '#666' }}>Regular Due:</span>
                     <strong style={{ display: 'block', color: '#333' }}>{money(selectedDue - selectedOverdue)}</strong>
@@ -171,6 +171,27 @@ export default function Payments({ credentials, policies, initialPolicy, onPolic
                     <span style={{ color: '#856404' }}>Overdue Penalty:</span>
                     <strong style={{ display: 'block', color: '#dc3545' }}>{money(selectedOverdue)}</strong>
                   </div>
+                </div>
+                <div style={{ paddingTop: '0.75rem', borderTop: '1px solid #ffc107', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <span style={{ color: '#856404' }}>Total to Pay:</span>
+                    <strong style={{ display: 'block', color: '#dc3545', fontSize: '1.1rem' }}>{money(selectedDue + selectedOverdue)}</strong>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setAmount(String(selectedDue + selectedOverdue)); setFieldErrors((current) => ({ ...current, amount: undefined })); }}
+                    style={{
+                      padding: '0.5rem 1rem',
+                      backgroundColor: '#ffc107',
+                      border: 'none',
+                      borderRadius: '4px',
+                      cursor: 'pointer',
+                      fontWeight: 'bold',
+                      color: '#333'
+                    }}
+                  >
+                    Pay Full Amount
+                  </button>
                 </div>
               </div>
             )}
@@ -188,7 +209,9 @@ export default function Payments({ credentials, policies, initialPolicy, onPolic
                 />
               </FormField>
             )}
-            <div className="payment-total"><span>Total amount due (including overdue)</span><strong>{money(selectedDue + selectedOverdue)}</strong></div>
+            {!selectedOverdue && selectedDue > 0 && (
+              <div className="payment-total"><span>Amount due</span><strong>{money(selectedDue)}</strong></div>
+            )}
             <button type="submit" className="button button-primary" disabled={busy}>Record payment <ArrowRight size={16} /></button>
           </form>
         </section>
