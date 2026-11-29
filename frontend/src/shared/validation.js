@@ -79,8 +79,8 @@ export function validatePayment(values) {
   const errors = {};
   if (!values.installmentIds?.length) errors.installmentIds = 'Select at least one installment.';
   const amount = String(values.amount || '').trim();
-  if (!MONEY_PATTERN.test(amount) || Number(amount) <= 0) {
-    errors.amount = 'Enter a positive amount with no more than two decimal places.';
+  if (!MONEY_PATTERN.test(amount)) {
+    errors.amount = 'Enter an amount with no more than two decimal places.';
   } else if (Number(amount) > Number(values.remainingAmount || 0)) {
     errors.amount = 'Amount cannot exceed the selected installments’ remaining total.';
   }

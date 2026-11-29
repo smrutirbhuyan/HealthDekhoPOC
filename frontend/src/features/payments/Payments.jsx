@@ -13,7 +13,6 @@ export default function Payments({ credentials, policies, initialPolicy, onPolic
   const [selected, setSelected] = useState([]);
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState('UPI');
-  const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
@@ -89,11 +88,6 @@ export default function Payments({ credentials, policies, initialPolicy, onPolic
   async function pay(event) {
     event.preventDefault();
     const errors = validatePayment({ amount, installmentIds: selected, remainingAmount: selectedDue + selectedOverdue });
-    
-    if (selectedOverdue > 0 && !reason.trim()) {
-      errors.reason = 'Please provide a reason for the late payment.';
-    }
-    
     setFieldErrors(errors);
     if (Object.keys(errors).length) return;
     setBusy(true);
@@ -106,7 +100,6 @@ export default function Payments({ credentials, policies, initialPolicy, onPolic
       });
       setMessage(`Payment of ${money(result.paymentAmount)} recorded. Reference ${result.transactions[0]?.transactionReference || 'created'}.`);
       setAmount('');
-      setReason('');
       setFieldErrors({});
       await load(policyNumber);
     } catch (error_) { setError(errorMessage(error_)); }
@@ -207,7 +200,6 @@ export default function Payments({ credentials, policies, initialPolicy, onPolic
                   <input 
                     type="number" 
                     step="0.01" 
-                    min="0.01" 
                     max={selectedDue + selectedOverdue || undefined} 
                     value={amount} 
                     onChange={(event) => { setAmount(event.target.value); setFieldErrors((current) => ({ ...current, amount: undefined })); }} 
@@ -222,7 +214,7 @@ export default function Payments({ credentials, policies, initialPolicy, onPolic
                 <div className="amount-requirement">
                   <div className="requirement-icon">ℹ️</div>
                   <div className="requirement-text">
-                    <p><strong>Minimum:</strong> {money(selectedDue + selectedOverdue)}</p>
+                    <p><strong>Maximum allowed:</strong> {money(selectedDue + selectedOverdue)}</p>
                     <p className="breakdown">({money(selectedDue)} + {money(selectedOverdue)})</p>
                   </div>
                 </div>

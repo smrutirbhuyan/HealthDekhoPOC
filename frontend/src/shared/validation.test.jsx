@@ -47,12 +47,14 @@ describe('frontend form validation', () => {
     expect(validateRegistration({ startDate: today }, today)).toEqual({});
   });
 
-  it('requires selected installments and a positive amount within their remaining total', () => {
-    expect(validatePayment({ amount: '0', installmentIds: [], remainingAmount: 100 })).toMatchObject({
-      amount: expect.any(String), installmentIds: expect.any(String),
+  it('requires selected installments and enforces only the payment maximum', () => {
+    expect(validatePayment({ amount: '0', installmentIds: [], remainingAmount: 100 })).toEqual({
+      installmentIds: 'Select at least one installment.',
     });
+    expect(validatePayment({ amount: '0.00', installmentIds: [1], remainingAmount: 100 })).toEqual({});
     expect(validatePayment({ amount: '100.01', installmentIds: [1], remainingAmount: 100 }).amount).toBeTruthy();
     expect(validatePayment({ amount: '25.00', installmentIds: [1], remainingAmount: 100 })).toEqual({});
+    expect(validatePayment({ amount: '', installmentIds: [1], remainingAmount: 100 }).amount).toBeTruthy();
   });
 
   it('accepts only supported policy search combinations', () => {

@@ -125,11 +125,29 @@ describe('feature form validation', () => {
     render(<Payments credentials={{ email: 'customer@example.com' }} policies={[]} initialPolicy={{ policyNumber: 'HDP-2026-0001' }} onPolicyRefresh={vi.fn()} />);
 
     await user.click(await screen.findByRole('checkbox', { name: 'Select installment 1' }));
-    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '100.01' } });
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '100.01' } });
     await user.click(screen.getByRole('button', { name: 'Record payment' }));
 
     expect(screen.getByText('Amount cannot exceed the selected installments’ remaining total.')).toBeTruthy();
     expect(mockRequest.mock.calls.some(([path]) => typeof path === 'string' && path.endsWith('/payments'))).toBe(false);
+  });
+
+  it('submits overdue payments without requiring a reason the form cannot collect', async () => {
+    const user = userEvent.setup();
+    mockRequest.mockImplementation(async (path) => {
+      if (path === '/api/policies/HDP-2026-0001') return { policyNumber: 'HDP-2026-0001', policyName: 'Secure Term', policyType: 'TERM', termMonths: 12, totalPremiumPayable: 1200, totalPremiumPaid: 0, remainingPremium: 1200 };
+      if (typeof path === 'string' && path.endsWith('/installments')) return [{ installmentId: 1, installmentNumber: 1, scheduledAmount: 100, paidAmount: 0, remainingAmount: 100, dueDate: '2020-01-01', gracePeriodEndDate: '2020-01-31', paymentStatus: 'OVERDUE', paymentHistory: [] }];
+      if (typeof path === 'string' && path.endsWith('/payments')) return { paymentAmount: 50, transactions: [{ transactionReference: 'TX-OVERDUE' }] };
+      return {};
+    });
+    render(<Payments credentials={{ email: 'customer@example.com' }} policies={[]} initialPolicy={{ policyNumber: 'HDP-2026-0001' }} onPolicyRefresh={vi.fn()} />);
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Select installment 1' }));
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '50' } });
+    await user.click(screen.getByRole('button', { name: 'Record payment' }));
+
+    const paymentCall = mockRequest.mock.calls.find(([path]) => typeof path === 'string' && path.endsWith('/payments'));
+    expect(paymentCall[2].data).toMatchObject({ amount: 50, installmentIds: [1], paymentMethod: 'UPI' });
   });
 
   it('explains that an installment must be selected before payment', async () => {
@@ -144,7 +162,7 @@ describe('feature form validation', () => {
     await user.click(await screen.findByRole('button', { name: 'Record payment' }));
 
     expect(screen.getByText('Select at least one installment.')).toBeTruthy();
-    expect(screen.getByText('Enter a positive amount with no more than two decimal places.')).toBeTruthy();
+    expect(screen.getByText('Enter an amount with no more than two decimal places.')).toBeTruthy();
     expect(mockRequest.mock.calls.some(([path]) => typeof path === 'string' && path.endsWith('/payments'))).toBe(false);
   });
 
@@ -396,7 +414,7 @@ describe('feature form validation', () => {
     await user.click(await screen.findByRole('checkbox', { name: 'Select installment 1' }));
     await user.click(screen.getByRole('button', { name: 'Next' }));
     await user.click(await screen.findByRole('checkbox', { name: 'Select installment 11' }));
-    fireEvent.change(screen.getByLabelText('Amount'), { target: { value: '200' } });
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '200' } });
     await user.click(screen.getByRole('button', { name: 'Record payment' }));
     const paymentCall = mockRequest.mock.calls.find(([path]) => typeof path === 'string' && path.endsWith('/payments'));
     expect(paymentCall[2].data.installmentIds).toEqual([1, 11]);
