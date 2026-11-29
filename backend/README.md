@@ -1,5 +1,94 @@
 # HealthDekho backend
 
+## Architecture
+
+The backend uses a domain-first, layered architecture that organizes code by business feature with clear separation of concerns:
+
+```
+src/main/java/com/healthdekho/insurance/
+├── HealthDekhoApplication.java          # Spring Boot entry point
+├── common/                               # Shared concerns
+│   ├── ApiException.java                # Unified error handling
+│   └── Constants.java                   # Shared constants
+├── config/                              # Application configuration
+│   ├── CorsConfiguration.java
+│   └── ...
+├── security/                            # Authentication and authorization
+│   ├── config/
+│   │   ├── JwtSigningKey.java          # JWT signing key management
+│   │   └── SecurityConfiguration.java
+│   └── controller/
+│       └── AuthController.java          # Login/signup endpoints
+├── customer/                            # Customer domain
+│   ├── controller/
+│   │   └── CustomerController.java
+│   ├── dto/
+│   │   ├── CustomerRegistrationRequest.java
+│   │   ├── LoginRequest.java
+│   │   ├── AuthResponse.java
+│   │   └── Profile.java
+│   ├── entity/
+│   │   └── Customer.java
+│   ├── repository/
+│   │   └── CustomerRepository.java
+│   └── service/
+│       └── CustomerService.java
+├── product/                             # Product domain (insurance products)
+│   ├── controller/
+│   ├── dto/
+│   ├── entity/
+│   ├── repository/
+│   └── service/
+├── policy/                              # Policy domain (customer policies)
+│   ├── controller/
+│   ├── dto/
+│   ├── entity/
+│   ├── repository/
+│   └── service/
+├── payment/                             # Payment domain
+│   ├── controller/
+│   │   └── PaymentController.java
+│   ├── dto/
+│   │   ├── PaymentRequest.java
+│   │   ├── TransactionView.java
+│   │   ├── PaymentResult.java
+│   │   └── ...
+│   ├── entity/
+│   │   └── PremiumPayment.java
+│   ├── repository/
+│   │   └── PremiumPaymentRepository.java
+│   └── service/
+│       └── PaymentService.java
+├── installment/                         # Installment domain (payment schedules)
+│   ├── controller/
+│   ├── dto/
+│   ├── entity/
+│   ├── repository/
+│   └── service/
+└── recommendation/                      # Recommendation domain (AI-powered recommendations)
+    ├── controller/
+    │   └── RecommendationController.java
+    ├── dto/
+    │   ├── RecommendationRequestDto.java
+    │   ├── RecommendationView.java
+    │   └── RecommendationResult.java
+    ├── entity/
+    ├── repository/
+    └── service/
+```
+
+### Layer Responsibilities
+
+- **Controller**: HTTP/REST endpoints, request validation and routing
+- **DTO**: Request and response models, decoupled from persistence entities
+- **Entity**: JPA persistence objects mapped to database tables
+- **Repository**: Data access abstraction using Spring Data JPA
+- **Service**: Business logic, transactions, and orchestration
+- **Common**: Shared utilities, error handling, and constants
+- **Security**: Authentication (JWT), authorization, and security configuration
+
+Each domain is self-contained and independently testable. Cross-domain concerns are handled through service dependencies, not shared persistence entities.
+
 ## Run locally
 
 Requirements: Java 21, Maven, and PostgreSQL.
