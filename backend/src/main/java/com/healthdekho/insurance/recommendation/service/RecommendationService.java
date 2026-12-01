@@ -7,6 +7,7 @@ import com.healthdekho.insurance.customer.entity.Customer;
 import com.healthdekho.insurance.customer.service.CustomerService;
 import com.healthdekho.insurance.product.entity.InsuranceProduct;
 import com.healthdekho.insurance.product.service.ProductService;
+import com.healthdekho.insurance.recommendation.config.RecommendationAiConfiguration.RecommendationAiSettings;
 import com.healthdekho.insurance.recommendation.dto.RecommendationRequestDto;
 import com.healthdekho.insurance.recommendation.dto.RecommendationResult;
 import com.healthdekho.insurance.recommendation.dto.RecommendationView;
@@ -14,6 +15,7 @@ import com.healthdekho.insurance.recommendation.entity.RecommendationItem;
 import com.healthdekho.insurance.recommendation.entity.RecommendationRequest;
 import com.healthdekho.insurance.recommendation.repository.RecommendationItemRepository;
 import com.healthdekho.insurance.recommendation.repository.RecommendationRequestRepository;
+import java.time.LocalDate;
 import java.time.Period;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -25,14 +27,11 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class RecommendationService {
-
-    private static final String PROMPT_VERSION = "rec-v1";
 
     private final CustomerService customers;
     private final ProductService products;
@@ -40,59 +39,62 @@ public class RecommendationService {
     private final RecommendationItemRepository items;
     private final ObjectProvider<ChatClient.Builder> chatClientBuilders;
     private final ObjectMapper objectMapper;
-    private final String configuredModel;
-    private final String modelVersion;
+    private final RecommendationAiSettings aiSettings;
 
     public RecommendationService(CustomerService customers, ProductService products,
                                  RecommendationRequestRepository requests, RecommendationItemRepository items,
                                  ObjectProvider<ChatClient.Builder> chatClientBuilders, ObjectMapper objectMapper,
-                                 @Value("${spring.ai.model.chat:none}") String configuredProvider,
-                                 @Value("${spring.ai.openai.chat.options.model:configured-openai-model}") String openAiModel,
-                                 @Value("${spring.ai.azure.openai.chat.options.deployment-name:configured-azure-deployment}") String azureDeployment,
-                                 @Value("${spring.ai.bedrock.converse.chat.options.model:configured-bedrock-model}") String bedrockModel,
-                                 @Value("${app.ai.model-version:configured}") String modelVersion) {
+                                 RecommendationAiSettings aiSettings) {
         this.customers = customers;
         this.products = products;
         this.requests = requests;
         this.items = items;
         this.chatClientBuilders = chatClientBuilders;
         this.objectMapper = objectMapper;
-        this.configuredModel = switch (configuredProvider.toLowerCase(Locale.ROOT)) {
-            case "openai" -> openAiModel;
-            case "azure-openai" -> azureDeployment;
-            case "bedrock-converse" -> bedrockModel;
-            default -> "configured-chat-model";
-        };
-        this.modelVersion = modelVersion;
+        this.aiSettings = aiSettings;
     }
 
     @Transactional(noRollbackFor = ApiException.class)
     public RecommendationResult recommend(String email, RecommendationRequestDto input) {
         Customer customer = customers.requireByEmail(email);
-        java.time.LocalDate dateOfBirth = Optional.ofNullable(input.dateOfBirth())
-                .orElse(customer.getDateOfBirth());
-        if (dateOfBirth.isAfter(java.time.LocalDate.now())) {
+        int age = calculateAge(input, customer);
+        List<InsuranceProduct> eligibleCatalog = products.eligibleFor(customer, age);
+        RecommendationRequest request = saveRequest(customer, input, age, eligibleCatalog);
+
+        if (eligibleCatalog.isEmpty()) {
+            return result(request, List.of());
+        }
+
+        ChatClient.Builder builder = requireChatClientBuilder(request);
+        List<ModelRecommendation> modelRecommendations =
+                queryModelSafely(builder, input, age, eligibleCatalog, request);
+        List<RecommendationItem> savedItems = saveRecommendations(request, eligibleCatalog, modelRecommendations);
+        return result(request, savedItems);
+    }
+
+    private int calculateAge(RecommendationRequestDto input, Customer customer) {
+        LocalDate dateOfBirth = Optional.ofNullable(input.dateOfBirth()).orElse(customer.getDateOfBirth());
+        if (dateOfBirth.isAfter(LocalDate.now())) {
             throw ApiException.badRequest("Date of birth cannot be in the future");
         }
-        int age = Period.between(dateOfBirth, java.time.LocalDate.now()).getYears();
-        List<InsuranceProduct> eligibleCatalog = products.eligibleFor(customer, age);
+        return Period.between(dateOfBirth, LocalDate.now()).getYears();
+    }
 
+    private RecommendationRequest saveRequest(Customer customer, RecommendationRequestDto input, int age,
+                                               List<InsuranceProduct> eligibleCatalog) {
         RecommendationRequest request = new RecommendationRequest();
         request.setCustomer(customer);
         request.setInsuranceGoals(cleanGoals(input.insuranceGoals()));
         request.setPreferredTerm(input.preferredTerm());
         request.setPreferredPolicyType(input.preferredPolicyType());
         request.setCalculatedAge(age);
-        request.setModelName(eligibleCatalog.isEmpty() ? "not-invoked" : configuredModel);
-        request.setModelVersion(eligibleCatalog.isEmpty() ? null : modelVersion);
-        request.setPromptVersion(PROMPT_VERSION);
-        request = requests.saveAndFlush(request);
+        request.setModelName(eligibleCatalog.isEmpty() ? "not-invoked" : aiSettings.modelName());
+        request.setModelVersion(eligibleCatalog.isEmpty() ? null : aiSettings.modelVersion());
+        request.setPromptVersion(aiSettings.promptVersion());
+        return requests.saveAndFlush(request);
+    }
 
-        if (eligibleCatalog.isEmpty()) {
-            return new RecommendationResult(request.getId(), request.getModelName(), request.getModelVersion(),
-                    request.getRequestedAt(), List.of());
-        }
-
+    private ChatClient.Builder requireChatClientBuilder(RecommendationRequest request) {
         ChatClient.Builder builder;
         try {
             builder = chatClientBuilders.getIfAvailable();
@@ -104,15 +106,24 @@ public class RecommendationService {
             request.setModelVersion(null);
             throw ApiException.unavailable("Recommendations are unavailable because no AI provider is configured");
         }
+        return builder;
+    }
 
-        List<ModelRecommendation> modelRecommendations;
+    private List<ModelRecommendation> queryModelSafely(ChatClient.Builder builder,
+                                                       RecommendationRequestDto input, int age,
+                                                       List<InsuranceProduct> eligibleCatalog,
+                                                       RecommendationRequest request) {
         try {
-            modelRecommendations = queryModel(builder, input, age, eligibleCatalog);
+            return queryModel(builder, input, age, eligibleCatalog);
         } catch (Exception exception) {
-            request.setModelName(configuredModel);
+            request.setModelName(aiSettings.modelName());
             throw ApiException.unavailable("The recommendation provider could not complete this request");
         }
+    }
 
+    private List<RecommendationItem> saveRecommendations(RecommendationRequest request,
+                                                         List<InsuranceProduct> eligibleCatalog,
+                                                         List<ModelRecommendation> modelRecommendations) {
         Map<String, InsuranceProduct> eligibleByCode = eligibleCatalog.stream()
                 .collect(Collectors.toMap(InsuranceProduct::getProductCode, Function.identity()));
         Map<String, ModelRecommendation> uniqueResults = new LinkedHashMap<>();
@@ -138,14 +149,25 @@ public class RecommendationService {
             savedItems.add(item);
         }
         items.saveAll(savedItems);
-        return new RecommendationResult(request.getId(), request.getModelName(), request.getModelVersion(),
-                request.getRequestedAt(), savedItems.stream().map(this::view).toList());
+        return savedItems;
     }
 
     private List<ModelRecommendation> queryModel(ChatClient.Builder builder,
                                                 RecommendationRequestDto input, int age,
                                                 List<InsuranceProduct> eligibleCatalog) throws Exception {
-        Map<String, Object> context = Map.of(
+        Map<String, Object> context = modelContext(input, age, eligibleCatalog);
+        String contextJson = objectMapper.writeValueAsString(context);
+        String response = builder.build().prompt()
+                .system(aiSettings.systemPrompt())
+                .user(contextJson)
+                .call()
+                .content();
+        return parseRecommendations(response);
+    }
+
+    private Map<String, Object> modelContext(RecommendationRequestDto input, int age,
+                                             List<InsuranceProduct> eligibleCatalog) {
+        return Map.of(
                 "age", age,
                 "goals", Optional.ofNullable(cleanGoals(input.insuranceGoals())).orElse("not provided"),
                 "preferredTerm", Optional.ofNullable(input.preferredTerm()).orElse("not specified"),
@@ -158,15 +180,9 @@ public class RecommendationService {
                         "premiumFrequency", product.getPremiumFrequency().name(),
                         "premiumAmount", product.getPremiumAmount(),
                         "sumInsured", product.getSumInsured())).toList());
-        String contextJson = objectMapper.writeValueAsString(context);
-        String response = builder.build().prompt()
-                .system("Recommend only products listed in the provided eligibleProducts catalog. "
-                        + "Never decide legal or financial eligibility. Return JSON only with a recommendations array; "
-                        + "each item has productCode, reason (at most 2,000 characters), and suitability "
-                        + "(HIGH, MEDIUM, or LOW). Return at most five items.")
-                .user(contextJson)
-                .call()
-                .content();
+    }
+
+    private List<ModelRecommendation> parseRecommendations(String response) throws Exception {
         JsonNode root = objectMapper.readTree(stripMarkdown(response));
         JsonNode recommendations = root.path("recommendations");
         if (!recommendations.isArray()) {
@@ -176,6 +192,11 @@ public class RecommendationService {
         recommendations.forEach(item -> parsed.add(new ModelRecommendation(
                 text(item, "productCode"), text(item, "reason"), text(item, "suitability"))));
         return parsed.stream().limit(5).toList();
+    }
+
+    private RecommendationResult result(RecommendationRequest request, List<RecommendationItem> items) {
+        return new RecommendationResult(request.getId(), request.getModelName(), request.getModelVersion(),
+                request.getRequestedAt(), items.stream().map(this::view).toList());
     }
 
     private String stripMarkdown(String response) {
