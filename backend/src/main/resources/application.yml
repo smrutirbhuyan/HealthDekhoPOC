@@ -3,8 +3,8 @@ server:
 
 spring:
   profiles:
-    default: prod
-    active: ${ACTIVE_PROFILES:prod}
+    default: dev
+    active: ${ACTIVE_PROFILES:dev}
   config:
     import: optional:file:.env[.properties],optional:file:../.env[.properties]
   jpa:

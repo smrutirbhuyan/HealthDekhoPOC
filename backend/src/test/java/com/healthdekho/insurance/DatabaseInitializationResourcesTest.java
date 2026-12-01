@@ -39,6 +39,8 @@ class DatabaseInitializationResourcesTest {
         assertFalse(schema.contains("payment_period"));
         assertFalse(schema.contains("penalty_paid_amount"));
         assertTrue(data.contains("ON CONFLICT (product_code) DO NOTHING"));
+        assertTrue(application.contains("default: dev"));
+        assertTrue(application.contains("active: ${ACTIVE_PROFILES:dev}"));
         assertTrue(application.contains("mode: always"));
         assertTrue(application.contains("ddl-auto: validate"));
         assertTrue(productionApplication.contains("ddl-auto: validate"));
